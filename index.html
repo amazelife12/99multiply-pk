@@ -544,7 +544,7 @@ function drawForm(msg=''){
   ${pickFor!=null&&pickFor<cfg.k?`<div class="picker"><b>幫「${esc(nm(pickFor))}」選一個圖案</b><div class="pgrid">${ANKEYS.map(k=>`<button type="button" class="pick${icoOf(pickFor)===k?' on':''}" data-pick="${k}">${animal(k,44)}<span>${ANIMALS[k][0]}</span></button>`).join('')}</div></div>`:''}
 
   <h3>比賽方式</h3>
-  <div class="row"><b>誰上場</b>${chip('type','solo','分組賽：每組一人上場')}${chip('type','relay','接力賽：全組輪流上場')}</div>
+  <div class="row"><b>賽制</b>${chip('type','solo','分組賽')}${chip('type','relay','接力賽')}</div>
   <div class="row"><b>怎麼比</b>${chip('win','speed','比速度：最快完成獲勝')}${chip('win','score','比總分：分數高獲勝')}</div>
   <p class="sub">${GUIDE}</p>
 
