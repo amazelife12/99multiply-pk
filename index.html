@@ -519,8 +519,7 @@ function drawForm(msg=''){
   form.innerHTML=`
   <h3>快速套用</h3>
   <div class="row"><b>我的設定</b>${slots.some(Boolean)?slots.map((x,i)=>x?`<span class="pre"><button type="button" class="chip${cfg.preset==='slot'+i?' on':''}" data-p="s${i}">${i+1}. ${esc(x.name)}</button><button type="button" class="del" data-del="${i}" aria-label="刪除第 ${i+1} 格">×</button></span>`:'').join(''):'<span class="sub">還沒有存過。設定好後按最下面的「儲存設定」，下次點一下就能套用。</span>'}</div>
-  <div class="row"><b>內建</b>${BUILTIN.map((p,i)=>`<button type="button" class="chip${cfg.preset===p.name?' on':''}" data-p="b${i}">${esc(p.name)}</button>`).join('')}</div>
-  <p class="sub">套用後，下面每一項都還可以再改。「我的設定」會連分組數和組名一起記住。</p>
+  <div class="row">${BUILTIN.map((p,i)=>`<button type="button" class="chip${cfg.preset===p.name?' on':''}" data-p="b${i}">${esc(p.name)}</button>`).join('')}</div>
   ${msg?`<p class="sumline">${msg}</p>`:''}
 
   <h3>分組</h3>
@@ -576,7 +575,7 @@ form.addEventListener('click',e=>{
   if(t.dataset.pick){cfg.icons=cfg.icons||[];for(let j=0;j<6;j++)if(!cfg.icons[j])cfg.icons[j]=icoOf(j);cfg.icons[pickFor]=t.dataset.pick;pickFor=null;if(!game)build();drawForm();return}
   if(t.dataset.p){const id=t.dataset.p,slot=id[0]==='s',p=slot?slots[+id.slice(1)]:BUILTIN[+id.slice(1)];if(!p)return;
     const rr=JSON.parse(JSON.stringify(p.rules));legacy(rr);Object.assign(cfg,rr);if(p.rules.tries==null)cfg.tries=cfg.wrong==='skip'?1:0;
-    if(!slot&&cfg.end==='relay')cfg.legs=cfg.ppl;cfg.preset=slot?'slot'+id.slice(1):p.name;drawForm(`已套用「${esc(p.name)}」`);drawSave();return}
+    if(!slot&&cfg.end==='relay')cfg.legs=cfg.ppl;cfg.preset=slot?'slot'+id.slice(1):p.name;drawForm();drawSave();return}
   if(t.dataset.del!=null){const i=+t.dataset.del;confirm2(t,'刪除？',()=>{slots[i]=null;if(cfg.preset==='slot'+i)cfg.preset=null;save();drawForm();drawSave()});return}
   if(t.id==='sClear'){confirm2(t,'確定清除？再按一次',()=>{series={rounds:0,tot:{}};lastAdd=null;save();drawForm('累積成績已清除。')});return}
   if(t.id==='sView'){showFinal(false);return}
