@@ -171,14 +171,14 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 const $=s=>document.querySelector(s);
 const KEY='mul99-pk-v3';
 const COLORS=['#e5483d','#2d6fe0','#14995a','#8a4fd6','#e2740a','#0d8ea3'];
-const RULES=['end','n','dur','sec','wrong','relay','relayOn','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
+const RULES=['end','n','dur','sec','wrong','tries','relay','relayOn','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
 const BUILTIN=[
-  {name:'搶快賽',rules:{end:'race',n:8,sec:8,wrong:'retry',relay:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
-  {name:'限時賽',rules:{end:'time',dur:2,sec:8,wrong:'retry',relay:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
-  {name:'計分賽',rules:{end:'fixed',n:10,sec:10,wrong:'skip',relay:0,ptsOk:10,ptsBad:0,r1:5,r2:3,r3:1}},
-  {name:'接力賽',rules:{end:'race',n:10,sec:10,wrong:'retry',relay:3,relayOn:'ok',ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}}
+  {name:'搶快賽',rules:{end:'race',n:8,sec:8,wrong:'retry',tries:3,relay:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
+  {name:'限時賽',rules:{end:'time',dur:2,sec:8,wrong:'retry',tries:3,relay:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
+  {name:'計分賽',rules:{end:'fixed',n:10,sec:10,wrong:'skip',tries:1,relay:0,ptsOk:10,ptsBad:0,r1:5,r2:3,r3:1}},
+  {name:'接力賽',rules:{end:'race',n:10,sec:10,wrong:'retry',tries:2,relay:3,relayOn:'any',ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}}
 ];
-const cfg={k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'race',n:8,dur:2,sec:8,wrong:'retry',relay:0,relayOn:'ok',pad:'phone',tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'搶快賽'};
+const cfg={k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'race',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'any',pad:'phone',tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'搶快賽'};
 let presets=[],series={rounds:0,tot:{}},lastAdd=null;
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(cfg,d.cfg||{});presets=d.presets||[];series=d.series||series}
   else{const o=JSON.parse(localStorage.getItem('mul99-pk-v2')||'null');if(o&&o.cfg)for(const k of ['k','names','sec','n','dur','tables','from'])if(o.cfg[k]!=null)cfg[k]=o.cfg[k]}}catch(e){}
@@ -243,7 +243,7 @@ function startGame(){
 }
 
 function load(s){
-  const q=s.qs[s.idx];s.inp='';s.st='play';
+  const q=s.qs[s.idx];s.inp='';s.st='play';s.tr=0;
   s.deadline=cfg.sec?(game.paused?game.pt:performance.now())+cfg.sec*1000:Infinity;
   s.q.textContent=`${q[0]} × ${q[1]}`;s.ans.className='ans';s.ans.textContent='';
   s.pg.textContent=progress(s);s.bar.classList.remove('warn');s.tm.textContent='';
@@ -266,8 +266,11 @@ function press(s,v){
   }else{
     s.w++;s.pts=Math.max(0,s.pts-cfg.ptsBad);s.sc.textContent=s.pts;
     flashX(s);snd('bad');
-    if(cfg.wrong==='skip'){s.st='frozen';s.ans.className='ans late';s.ans.textContent=`答錯！答案 ${ans}`;setTimeout(()=>after(s,false),1200)}
-    else{s.st='hold';s.ans.className='ans bad';setTimeout(()=>{if(s.st!=='hold')return;s.inp='';s.ans.className='ans';s.ans.textContent='';s.st='play'},450)}
+    s.tr++;
+    const lim=cfg.wrong==='skip'?1:(cfg.tries||Infinity);
+    if(s.tr>=lim){s.st='frozen';s.pg.textContent=progress(s);s.ans.className='ans late';s.ans.textContent=`答錯！答案 ${ans}`;setTimeout(()=>after(s,false),1200)}
+    else{s.st='hold';s.ans.className='ans bad';if(lim!==Infinity)s.pg.textContent=`${progress(s)}・還有 ${lim-s.tr} 次`;
+      setTimeout(()=>{if(s.st!=='hold')return;s.inp='';s.ans.className='ans';s.ans.textContent='';s.st='play'},450)}
   }
 }
 
@@ -445,12 +448,13 @@ function drawForm(msg=''){
   <div class="row">${[5,8,10,15,20].map(v=>chip('sec',v,v+' 秒')).join('')}${chip('sec',0,'不限時')}${num('sec',2,99,'秒','自訂')}</div>
 
   <h3>答錯時</h3>
-  <div class="row">${chip('wrong','retry','可以馬上重答')}${chip('wrong','skip','直接跳下一題')}</div>
+  <div class="row">${chip('tries',3,'最多答 3 次')}${chip('tries',2,'最多答 2 次')}${chip('tries',1,'只能答 1 次')}${chip('tries',0,'不限次數')}</div>
+  <p class="sub">${cfg.tries===0?'答錯可以一直重答到時間到。答案只有一兩位數，不限次數容易變成亂猜。':`同一題最多答 ${cfg.tries} 次，次數用完就顯示答案、跳下一題${cfg.relay>0?(cfg.relayOn==='any'?'並換下一棒':'，同一人繼續答'):''}。`}</p>
 
   <h3>接力</h3>
   <div class="row">${chip('relay',0,'不接力')}${[2,3,5].map(v=>chip('relay',v,`換人 ${v} 秒`)).join('')}${num('relay',0,30,'秒','自訂')}</div>
-  ${cfg.relay>0?`<div class="row">${chip('relayOn','ok','答對才換人')}${chip('relayOn','any','每題都換（時間到或答錯跳過也換）')}</div>
-  <p class="sub">每組排成一列，${cfg.relayOn==='ok'?'答對一題':'每答完一題'}後畫面顯示「換人！」倒數 ${cfg.relay} 秒，下一位小朋友上前接著答。換人時間不算在每題秒數裡。</p>`:'<p class="sub">選了換人秒數，就變成接力賽：每組輪流派人上場作答。</p>'}
+  ${cfg.relay>0?`<div class="row">${chip('relayOn','any','沒答對也換下一棒')}${chip('relayOn','ok','答對才換人（沒答對，同一人繼續）')}</div>
+  <p class="sub">每組排成一列，${cfg.relayOn==='ok'?'答對一題':'每一題結束（答對、次數用完或時間到）'}後畫面顯示「換人！」倒數 ${cfg.relay} 秒，下一位小朋友上前接著答。換人時間不算在每題秒數裡。</p>`:'<p class="sub">選了換人秒數，就變成接力賽：每組輪流派人上場作答。</p>'}
 
   <h3>題目範圍</h3>
   <div class="row">${[1,2,3,4,5,6,7,8,9].map(t=>`<button type="button" class="chip${cfg.tables.includes(t)?' on':''}" data-tb="${t}">${t} 的乘法</button>`).join('')}<button type="button" class="chip" data-tb="all">全選 2–9</button><button type="button" class="chip" data-tb="none">全部取消</button></div>
@@ -475,7 +479,7 @@ function drawForm(msg=''){
 const parseLike=(k,v)=>typeof cfg[k]==='number'?+v:typeof cfg[k]==='boolean'?v==='true':v;
 form.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.p){const id=t.dataset.p,p=id[0]==='b'?BUILTIN[+id.slice(1)]:presets[+id.slice(1)];if(!p)return;Object.assign(cfg,JSON.parse(JSON.stringify(p.rules)));cfg.preset=p.name;drawForm(`已套用「${esc(p.name)}」`);return}
+  if(t.dataset.p){const id=t.dataset.p,p=id[0]==='b'?BUILTIN[+id.slice(1)]:presets[+id.slice(1)];if(!p)return;Object.assign(cfg,JSON.parse(JSON.stringify(p.rules)));if(p.rules.tries==null)cfg.tries=cfg.wrong==='skip'?1:0;cfg.preset=p.name;drawForm(`已套用「${esc(p.name)}」`);return}
   if(t.dataset.del!=null){const i=+t.dataset.del;confirm2(t,'刪除？',()=>{const p=presets[i];presets.splice(i,1);if(p&&cfg.preset===p.name)cfg.preset=null;save();drawForm()});return}
   if(t.id==='pSave'){
     const name=$('#pName').value.trim()||`我的比賽方式${presets.length+1}`;
@@ -489,7 +493,7 @@ form.addEventListener('click',e=>{
     if(v==='all')cfg.tables=[2,3,4,5,6,7,8,9];else if(v==='none')cfg.tables=[];
     else{const n=+v;cfg.tables=cfg.tables.includes(n)?cfg.tables.filter(x=>x!==n):[...cfg.tables,n].sort((a,b)=>a-b)}
     cfg.preset=null;drawForm();return}
-  if(t.dataset.k){const k=t.dataset.k;cfg[k]=parseLike(k,t.dataset.v);if(RULES.includes(k))cfg.preset=null;drawForm()}
+  if(t.dataset.k){const k=t.dataset.k;cfg[k]=parseLike(k,t.dataset.v);if(k==='tries')cfg.wrong=cfg.tries===1?'skip':'retry';if(RULES.includes(k))cfg.preset=null;drawForm()}
 });
 form.addEventListener('change',e=>{
   const t=e.target;
