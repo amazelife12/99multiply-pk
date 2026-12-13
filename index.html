@@ -118,6 +118,12 @@ main .filler{display:none}
 .chk{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer;margin-top:12px}
 .chk input{width:22px;height:22px;accent-color:var(--red);flex:none}
 .sub{font-size:14px;opacity:.78;margin:4px 0}
+.sec{--sc:#888;margin:12px 0;padding:10px 14px 12px;border-radius:16px;border-left:7px solid var(--sc);background:color-mix(in srgb,var(--sc) 11%,var(--card))}
+.sec>h3:first-child{margin:2px 0 8px;color:color-mix(in srgb,var(--sc) 75%,var(--ink))}
+.sec .chip{background:var(--card)}
+.sec .chip.on{background:var(--dk)}
+:root[data-theme=dark] .sec .chip.on{background:var(--y)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .sec .chip.on{background:var(--y)}}
 .savep{margin-top:16px;border:3px solid var(--y);border-radius:16px;padding:12px 14px}
 .savep h3{margin-top:0}
 #roster{width:100%;margin-top:6px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:10px;line-height:1.6}
@@ -700,7 +706,14 @@ function drawForm(msg=''){
   <div class="row">${chip('pad','phone','1 2 3 在最上面')}${chip('pad','calc','7 8 9 在最上面（計算機）')}</div>
 
   <label class="chk"><input type="checkbox" id="sound"${cfg.sound?' checked':''}>音效</label>`;
+  /* 每個設定區塊各自一個顏色 */
+  let cur=null;
+  for(const n of [...form.childNodes]){
+    if(n.nodeType===1&&n.tagName==='H3'){cur=document.createElement('div');cur.className='sec';cur.style.setProperty('--sc',SECC[n.textContent.trim()]||'#8a8aa0');form.insertBefore(cur,n)}
+    if(cur)cur.appendChild(n);
+  }
 }
+const SECC={'賽制':'#f2b200','選手':'#2d6fe0','分組':'#2d6fe0','比賽方式':'#e5483d','計分':'#8a4fd6','每題秒數':'#14995a','答錯時':'#e2740a','題目範圍':'#0d8ea3','成績':'#d6457c','數字鍵排法':'#6b6b80'};
 const parseLike=(k,v)=>typeof cfg[k]==='number'?+v:typeof cfg[k]==='boolean'?v==='true':v;
 form.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
