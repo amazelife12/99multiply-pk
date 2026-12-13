@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>九九乘法大PK</title>
-<meta name="claude:search" content="九九乘法分組對戰遊戲，老師可設定 2 到 6 組，畫面依組數分成區塊，各組選手用計算機排列的數字鍵盤同時作答。老師可自訂並儲存比賽方式：搶快、固定題數或限時，每題秒數、答錯處理、題目範圍、答對答錯與名次計分，成績可單場計算或累積多輪後結算。答錯會有紅色打叉快閃，每組題目各自隨機，答對或時間到自動跳下一題，並累計各組總成績與排行榜。適合教室大螢幕或觸控白板的數學競賽。">
+<meta name="claude:search" content="九九乘法分組對戰遊戲，老師可設定 2 到 6 組，畫面依組數分成區塊，各組選手用計算機排列的數字鍵盤同時作答。老師可自訂並儲存比賽方式：分組賽、固定題數或限時，每題秒數、答錯處理、題目範圍、答對答錯與名次計分，成績可單場計算或累積多輪後結算。答錯會有紅色打叉快閃，每組題目各自隨機，答對或時間到自動跳下一題，並累計各組總成績與排行榜。適合教室大螢幕或觸控白板的數學競賽。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Sans+TC:wght@500;900&display=swap" rel="stylesheet">
 <style>
@@ -189,18 +189,18 @@ const COLORS=['#e5483d','#2d6fe0','#14995a','#8a4fd6','#e2740a','#0d8ea3'];
 const SAVEKEYS=()=>[...RULES,'k','names','icons','ppl','pad','v'];
 const RULES=['end','n','dur','sec','wrong','tries','relay','relayOn','legSec','legs','untilAll','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
 const BUILTIN=[
-  {name:'搶快賽',rules:{end:'race',n:8,sec:8,wrong:'retry',tries:3,relay:0,legs:0,untilAll:false,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
+  {name:'分組賽',rules:{end:'race',n:8,sec:8,wrong:'retry',tries:3,relay:0,legs:0,untilAll:false,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
   {name:'限時賽',rules:{end:'time',dur:2,sec:8,wrong:'retry',tries:3,relay:0,legs:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
   {name:'計分賽',rules:{end:'fixed',n:10,sec:10,wrong:'skip',tries:1,relay:0,legs:0,ptsOk:10,ptsBad:0,r1:5,r2:3,r3:1}},
   {name:'接力賽',rules:{n:10,sec:10,wrong:'retry',tries:2,relay:3,relayOn:'tries',untilAll:true,end:'relay',v:2,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}}
 ];
-const cfg={k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'race',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'tries',legSec:20,legs:5,untilAll:false,pad:'phone',ppl:5,icons:['bunny','cat','bear','panda','chick','frog'],tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'搶快賽'};
+const cfg={k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'race',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'tries',legSec:20,legs:5,untilAll:false,pad:'phone',ppl:5,icons:['bunny','cat','bear','panda','chick','frog'],tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'分組賽'};
 const NSLOT=6;
 let slots=Array(NSLOT).fill(null),series={rounds:0,tot:{}},lastAdd=null;
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(cfg,d.cfg||{});if(Array.isArray(d.slots))d.slots.slice(0,NSLOT).forEach((x,i)=>slots[i]=x||null);else if(Array.isArray(d.presets))d.presets.slice(0,NSLOT).forEach((x,i)=>slots[i]=x);series=d.series||series}
   else{const o=JSON.parse(localStorage.getItem('mul99-pk-v2')||'null');if(o&&o.cfg)for(const k of ['k','names','sec','n','dur','tables','from'])if(o.cfg[k]!=null)cfg[k]=o.cfg[k]}}catch(e){}
 const legacy=r=>{if(r&&r.relayOn==='any')r.relayOn='tries';if(r&&r.relayOn==='ok')r.relayOn='until';if(r&&r.ppl==null&&r.legs&&(r.end==='relay'||(!r.v&&r.relay>0)))r.ppl=r.legs;if(r&&!r.v&&r.relay>0&&r.legs>0)r.end='relay';if(r&&!r.legs)r.legs=6;if(r&&!r.relay)r.relay=3};
-legacy(cfg);cfg.v=2;
+legacy(cfg);if(cfg.preset==='搶快賽')cfg.preset='分組賽';cfg.v=2;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cfg,slots,series}))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=ms=>{const t=Math.ceil(ms/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
@@ -369,7 +369,7 @@ function next(s){
   s.el.classList.remove('relay');load(s);
 }
 
-/* 搶快：第一組答對指定題數，全部停止 */
+/* 分組賽：第一組答對指定題數，全部停止 */
 function finish(w){
   w.fin=performance.now()-game.t0;
   if(cfg.untilAll){
@@ -514,7 +514,7 @@ function drawForm(msg=''){
 
   <div class="row">${chip('tries',3,'最多答 3 次')}${chip('tries',2,'最多答 2 次')}${chip('tries',1,'只能答 1 次')}${chip('tries',0,'不限次數')}</div>
   <p class="sub">${cfg.tries===0?'答錯可以一直重答到時間到。答案只有一兩位數，不限次數容易變成亂猜。':`同一題最多答 ${cfg.tries} 次，次數用完就顯示答案、跳下一題${legsMode()?(cfg.relayOn==='any'?'並換下一棒':'，同一人繼續答'):''}。`}</p>`;
-  const endDesc={relay:'每組輪流派人上場接力。',race:'第一組答對指定題數就結束，最快的獲勝。時間到或答錯跳過的題目不算。',fixed:'每組答一樣多題，全部答完後比分數；同分時先答完的贏。',time:'時間到全部停止，比分數。'}[cfg.end];
+  const endDesc={relay:'每組輪流派人上場接力。',race:'每組派一位小朋友上場答到底，最先答對指定題數的組獲勝。時間到或答錯跳過的題目不算。',fixed:'每組答一樣多題，全部答完後比分數；同分時先答完的贏。',time:'時間到全部停止，比分數。'}[cfg.end];
   const tabNote=cfg.tables.length?`題目從 ${cfg.tables.join('、')} 的乘法表（× ${cfg.from} 到 × 9）隨機出，每一組題目都不一樣。`:'請至少選一個乘法表。';
   form.innerHTML=`
   <h3>快速套用</h3>
@@ -531,7 +531,7 @@ function drawForm(msg=''){
   ${pickFor!=null&&pickFor<cfg.k?`<div class="picker"><b>幫「${esc(nm(pickFor))}」選一個圖案</b><div class="pgrid">${ANKEYS.map(k=>`<button type="button" class="pick${icoOf(pickFor)===k?' on':''}" data-pick="${k}">${animal(k,44)}<span>${ANIMALS[k][0]}</span></button>`).join('')}</div></div>`:''}
 
   <h3>怎麼結束</h3>
-  <div class="row">${chip('end','race','搶快：先答對的贏')}${chip('end','relay','接力：跑完棒次比快')}${chip('end','fixed','固定題數：比分數')}${chip('end','time','限時：比分數')}</div>
+  <div class="row">${chip('end','race','分組賽：每組一人，先答對的贏')}${chip('end','relay','接力賽：全組輪流，跑完比快')}${chip('end','fixed','固定題數：比分數')}${chip('end','time','限時：比分數')}</div>
   <p class="sub">${endDesc}</p>
   ${cfg.end==='relay'?`<div class="row"><b>換人方式</b>${chip('relayOn','tries','每題有幾次機會，用完換下一棒')}${chip('relayOn','until','重複作答，直到答對才換下一棒')}${chip('relayOn','time','每人固定秒數，時間到換人')}</div>
   ${cfg.relayOn==='tries'?`<div class="row"><b>每題機會</b>${[1,2,3].map(v=>chip('tries',v,v+' 次')).join('')}${num('tries',1,9,'次','自訂')}</div>`:''}
@@ -554,7 +554,7 @@ function drawForm(msg=''){
   <p class="sub">${tabNote}</p>
 
   <h3>計分</h3>
-  ${byTime()?`<p class="sub">${legsMode()?'接力棒次賽':'搶快賽'}是比時間，最快完成的組獲勝，不用設定分數；畫面上的分數就是答對題數。</p>`:`<div class="row">${num('ptsOk',0,99,'分','答對一題 +')}${num('ptsBad',0,99,'分','答錯一次 −')}</div>
+  ${byTime()?`<p class="sub">${legsMode()?'接力賽':'分組賽'}是比時間，最快完成的組獲勝，不用設定分數；畫面上的分數就是答對題數。</p>`:`<div class="row">${num('ptsOk',0,99,'分','答對一題 +')}${num('ptsBad',0,99,'分','答錯一次 −')}</div>
   <div class="row">${num('r1',0,99,'分','名次加分　第1名 +')}${num('r2',0,99,'分','第2名 +')}${num('r3',0,99,'分','第3名 +')}</div>
   <p class="sub">每場分數最低是 0 分，不會扣成負的。名次加分不想用就填 0。</p>`}
 
