@@ -53,7 +53,7 @@ main .filler{display:none}
 .side{position:relative;container-type:size;background:var(--c);color:#fff;border-radius:14px;overflow:hidden;min-height:0}
 .in{height:100%;display:flex;flex-direction:column;gap:calc(var(--u)*1.4);padding:calc(var(--u)*2.4);--u:min(1.3cqw,.62cqh)}
 @container (orientation:landscape){.in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:calc(var(--u)*3);--u:min(.55cqw,1.05cqh)}}
-.info{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*1.4)}
+.info{flex:none;display:flex;flex-direction:column;justify-content:center;min-height:0;gap:calc(var(--u)*1.4)}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .tn{font-weight:900;font-size:max(14px,calc(var(--u)*6.5));line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:max(20px,calc(var(--u)*10));line-height:1}
@@ -68,8 +68,8 @@ main .filler{display:none}
 .ans.bad{background:#ffd7d3;animation:shake .3s}
 .ans.late{background:var(--dk);color:var(--y);font-size:max(14px,calc(var(--u)*6))}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-.pad{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(36px,1fr);gap:max(4px,calc(var(--u)*1.2));min-height:0}
-.pad button{font-family:"Baloo 2","Noto Sans TC",sans-serif;font-weight:800;font-size:max(18px,calc(var(--u)*10));line-height:1;border:0;border-radius:max(8px,calc(var(--u)*2.4));background:rgba(255,255,255,.22);color:#fff;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;padding:0}
+.pad{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:max(4px,calc(var(--u)*1.2));min-height:0}
+.pad button{font-family:"Baloo 2","Noto Sans TC",sans-serif;font-weight:800;font-size:max(15px,calc(var(--u)*10));line-height:1;border:0;border-radius:max(8px,calc(var(--u)*2.4));background:rgba(255,255,255,.22);color:#fff;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;padding:0}
 .pad button.sm{font-size:max(14px,calc(var(--u)*5.2));background:rgba(0,0,0,.18)}
 .pad button.hit{background:#fff;color:var(--dk)}
 .side.done .pad{opacity:.3}
