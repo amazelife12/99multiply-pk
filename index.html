@@ -107,6 +107,8 @@ main .filler{display:none}
 .chk{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer;margin-top:12px}
 .chk input{width:22px;height:22px;accent-color:var(--red);flex:none}
 .sub{font-size:14px;opacity:.78;margin:4px 0}
+.savep{margin-top:16px;border:3px solid var(--y);border-radius:16px;padding:12px 14px}
+.savep h3{margin-top:0}
 .err{color:var(--red);font-weight:900;min-height:1.5em;margin:8px 0 0}
 .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:12px}
 .acts .go{font-size:20px;padding:10px 28px}
@@ -130,9 +132,11 @@ tr.top1 td{background:color-mix(in srgb,var(--y) 35%,transparent)}
   <div class="box">
     <h2 id="tSet">比賽設定</h2>
     <div id="form"></div>
+    <div class="savep" id="saveP" hidden></div>
     <p class="err" id="err"></p>
     <div class="acts">
       <button class="btn lt" id="bClose">關閉</button>
+      <button class="btn lt" id="bSave">儲存設定</button>
       <button class="btn go" id="bStart">開始比賽！</button>
     </div>
   </div>
@@ -171,6 +175,7 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 const $=s=>document.querySelector(s);
 const KEY='mul99-pk-v3';
 const COLORS=['#e5483d','#2d6fe0','#14995a','#8a4fd6','#e2740a','#0d8ea3'];
+const SAVEKEYS=()=>[...RULES,'k','names','pad'];
 const RULES=['end','n','dur','sec','wrong','tries','relay','relayOn','legs','untilAll','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
 const BUILTIN=[
   {name:'搶快賽',rules:{end:'race',n:8,sec:8,wrong:'retry',tries:3,relay:0,legs:0,untilAll:false,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
@@ -179,10 +184,11 @@ const BUILTIN=[
   {name:'接力賽',rules:{end:'race',n:10,sec:10,wrong:'retry',tries:2,relay:3,relayOn:'any',legs:6,untilAll:true,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}}
 ];
 const cfg={k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'race',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'any',legs:0,untilAll:false,pad:'phone',tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'搶快賽'};
-let presets=[],series={rounds:0,tot:{}},lastAdd=null;
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(cfg,d.cfg||{});presets=d.presets||[];series=d.series||series}
+const NSLOT=6;
+let slots=Array(NSLOT).fill(null),series={rounds:0,tot:{}},lastAdd=null;
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(cfg,d.cfg||{});if(Array.isArray(d.slots))d.slots.slice(0,NSLOT).forEach((x,i)=>slots[i]=x||null);else if(Array.isArray(d.presets))d.presets.slice(0,NSLOT).forEach((x,i)=>slots[i]=x);series=d.series||series}
   else{const o=JSON.parse(localStorage.getItem('mul99-pk-v2')||'null');if(o&&o.cfg)for(const k of ['k','names','sec','n','dur','tables','from'])if(o.cfg[k]!=null)cfg[k]=o.cfg[k]}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cfg,presets,series}))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cfg,slots,series}))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=ms=>{const t=Math.ceil(ms/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
 const nm=i=>(cfg.names[i]||'').trim()||`第${i+1}組`;
@@ -436,20 +442,19 @@ $('#bFinClear').addEventListener('click',e=>confirm2(e.currentTarget,'確定清�
 /* ---------- 設定 ---------- */
 function openM(id){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'));$(id).classList.add('open')}
 function closeM(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'))}
-function openSettings(){drawForm();$('#err').textContent='';openM('#mSet')}
+function openSettings(){drawForm();$('#saveP').hidden=true;$('#err').textContent='';openM('#mSet')}
 
 const form=$('#form');
 function drawForm(msg=''){
   const chip=(k,v,label)=>`<button type="button" class="chip${cfg[k]===v?' on':''}" data-k="${k}" data-v="${v}">${label}</button>`;
   const num=(k,min,max,unit,pre='')=>`<label class="numf">${pre}<input type="number" inputmode="numeric" data-n="${k}" data-min="${min}" data-max="${max}" value="${cfg[k]}">${unit}</label>`;
-  const all=[...BUILTIN.map((p,i)=>({...p,id:'b'+i})),...presets.map((p,i)=>({...p,id:'c'+i}))];
   const endDesc={race:'第一組答對指定題數就結束，最快的獲勝。時間到或答錯跳過的題目不算。',fixed:'每組答一樣多題，全部答完後比分數；同分時先答完的贏。',time:'時間到全部停止，比分數。'}[cfg.end];
   const tabNote=cfg.tables.length?`題目從 ${cfg.tables.join('、')} 的乘法表（× ${cfg.from} 到 × 9）隨機出，每一組題目都不一樣。`:'請至少選一個乘法表。';
   form.innerHTML=`
-  <h3>比賽方式</h3>
-  <div class="row">${all.map(p=>`<span class="pre"><button type="button" class="chip${cfg.preset===p.name?' on':''}" data-p="${p.id}">${esc(p.name)}</button>${p.id[0]==='c'?`<button type="button" class="del" data-del="${p.id.slice(1)}" aria-label="刪除 ${esc(p.name)}">×</button>`:''}</span>`).join('')}</div>
-  <p class="sub">點一下就套用。下面的規則都可以再改，改好後可以取名字存成自己的比賽方式。</p>
-  <div class="row"><input id="pName" maxlength="12" placeholder="例如：男女對抗賽"><button type="button" class="btn lt" id="pSave">儲存成我的比賽方式</button></div>
+  <h3>快速套用</h3>
+  <div class="row"><b>我的設定</b>${slots.some(Boolean)?slots.map((x,i)=>x?`<span class="pre"><button type="button" class="chip${cfg.preset==='slot'+i?' on':''}" data-p="s${i}">${i+1}. ${esc(x.name)}</button><button type="button" class="del" data-del="${i}" aria-label="刪除第 ${i+1} 格">×</button></span>`:'').join(''):'<span class="sub">還沒有存過。設定好後按最下面的「儲存設定」，下次點一下就能套用。</span>'}</div>
+  <div class="row"><b>內建</b>${BUILTIN.map((p,i)=>`<button type="button" class="chip${cfg.preset===p.name?' on':''}" data-p="b${i}">${esc(p.name)}</button>`).join('')}</div>
+  <p class="sub">套用後，下面每一項都還可以再改。「我的設定」會連分組數和組名一起記住。</p>
   ${msg?`<p class="sumline">${msg}</p>`:''}
 
   <h3>分幾組</h3>
@@ -500,14 +505,10 @@ function drawForm(msg=''){
 const parseLike=(k,v)=>typeof cfg[k]==='number'?+v:typeof cfg[k]==='boolean'?v==='true':v;
 form.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.p){const id=t.dataset.p,p=id[0]==='b'?BUILTIN[+id.slice(1)]:presets[+id.slice(1)];if(!p)return;Object.assign(cfg,JSON.parse(JSON.stringify(p.rules)));if(p.rules.tries==null)cfg.tries=cfg.wrong==='skip'?1:0;cfg.preset=p.name;drawForm(`已套用「${esc(p.name)}」`);return}
-  if(t.dataset.del!=null){const i=+t.dataset.del;confirm2(t,'刪除？',()=>{const p=presets[i];presets.splice(i,1);if(p&&cfg.preset===p.name)cfg.preset=null;save();drawForm()});return}
-  if(t.id==='pSave'){
-    const name=$('#pName').value.trim()||`我的比賽方式${presets.length+1}`;
-    if(BUILTIN.some(b=>b.name===name)){drawForm('這個名字和內建的比賽方式一樣，請換一個名字。');return}
-    const rules={};for(const k of RULES)rules[k]=JSON.parse(JSON.stringify(cfg[k]));
-    const i=presets.findIndex(p=>p.name===name);if(i>=0)presets[i]={name,rules};else presets.push({name,rules});
-    cfg.preset=name;save();drawForm(`已儲存「${esc(name)}」，下次點一下就能套用。`);return}
+  if(t.dataset.p){const id=t.dataset.p,slot=id[0]==='s',p=slot?slots[+id.slice(1)]:BUILTIN[+id.slice(1)];if(!p)return;
+    Object.assign(cfg,JSON.parse(JSON.stringify(p.rules)));if(p.rules.tries==null)cfg.tries=cfg.wrong==='skip'?1:0;
+    cfg.preset=slot?'slot'+id.slice(1):p.name;drawForm(`已套用「${esc(p.name)}」`);drawSave();return}
+  if(t.dataset.del!=null){const i=+t.dataset.del;confirm2(t,'刪除？',()=>{slots[i]=null;if(cfg.preset==='slot'+i)cfg.preset=null;save();drawForm();drawSave()});return}
   if(t.id==='sClear'){confirm2(t,'確定清除？再按一次',()=>{series={rounds:0,tot:{}};lastAdd=null;save();drawForm('累積成績已清除。')});return}
   if(t.id==='sView'){showFinal(false);return}
   if(t.dataset.tb){const v=t.dataset.tb;
@@ -523,6 +524,26 @@ form.addEventListener('change',e=>{
     cfg[k]=Math.min(+t.dataset.max,Math.max(+t.dataset.min,v));if(RULES.includes(k))cfg.preset=null;drawForm()}
 });
 form.addEventListener('input',e=>{if(e.target.dataset.name!=null)cfg.names[+e.target.dataset.name]=e.target.value});
+
+/* 儲存到記憶格 */
+function drawSave(msg=''){
+  const P=$('#saveP');
+  P.innerHTML=`<h3>儲存到哪一格？</h3>
+  <div class="row"><input id="pName" maxlength="12" placeholder="取個名字（可不填），例如：男女對抗" value="${cfg.preset&&cfg.preset.startsWith('slot')&&slots[+cfg.preset.slice(4)]?esc(slots[+cfg.preset.slice(4)].name):''}"></div>
+  <div class="row">${slots.map((x,i)=>`<button type="button" class="chip" data-save="${i}">儲存 ${i+1}${x?`：${esc(x.name)}（覆蓋）`:'（空的）'}</button>`).join('')}</div>
+  ${msg?`<p class="sumline">${msg}</p>`:'<p class="sub">會記住目前所有設定，包含分幾組和組名。下次在最上面「我的設定」點一下就能套用。</p>'}`;
+}
+$('#bSave').addEventListener('click',()=>{const P=$('#saveP');P.hidden=!P.hidden;if(!P.hidden){drawSave();P.scrollIntoView({block:'nearest',behavior:'smooth'});$('#pName').focus()}});
+$('#saveP').addEventListener('click',e=>{
+  const b=e.target.closest('[data-save]');if(!b)return;
+  const i=+b.dataset.save;
+  const doSave=()=>{
+    const name=$('#pName').value.trim()||(slots[i]&&slots[i].name)||`設定${i+1}`;
+    const rules={};for(const k of SAVEKEYS())rules[k]=JSON.parse(JSON.stringify(cfg[k]));
+    slots[i]={name,rules};cfg.preset='slot'+i;save();drawForm();drawSave(`已儲存到第 ${i+1} 格「${esc(name)}」。`);
+  };
+  if(slots[i]&&!b.dataset.arm)confirm2(b,`確定覆蓋第 ${i+1} 格？再按一次`,()=>{});else{if(b.dataset.arm)delete b.dataset.arm;doSave()}
+});
 
 $('#bSet').addEventListener('click',openSettings);
 $('#bClose').addEventListener('click',()=>{save();build();afterGame();closeM()});
