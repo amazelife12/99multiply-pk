@@ -171,14 +171,14 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 const $=s=>document.querySelector(s);
 const KEY='mul99-pk-v3';
 const COLORS=['#e5483d','#2d6fe0','#14995a','#8a4fd6','#e2740a','#0d8ea3'];
-const RULES=['end','n','dur','sec','wrong','tries','relay','relayOn','legs','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
+const RULES=['end','n','dur','sec','wrong','tries','relay','relayOn','legs','untilAll','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
 const BUILTIN=[
-  {name:'搶快賽',rules:{end:'race',n:8,sec:8,wrong:'retry',tries:3,relay:0,legs:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
+  {name:'搶快賽',rules:{end:'race',n:8,sec:8,wrong:'retry',tries:3,relay:0,legs:0,untilAll:false,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
   {name:'限時賽',rules:{end:'time',dur:2,sec:8,wrong:'retry',tries:3,relay:0,legs:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
   {name:'計分賽',rules:{end:'fixed',n:10,sec:10,wrong:'skip',tries:1,relay:0,legs:0,ptsOk:10,ptsBad:0,r1:5,r2:3,r3:1}},
-  {name:'接力賽',rules:{end:'race',n:10,sec:10,wrong:'retry',tries:2,relay:3,relayOn:'any',legs:6,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}}
+  {name:'接力賽',rules:{end:'race',n:10,sec:10,wrong:'retry',tries:2,relay:3,relayOn:'any',legs:6,untilAll:true,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}}
 ];
-const cfg={k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'race',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'any',legs:0,pad:'phone',tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'搶快賽'};
+const cfg={k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'race',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'any',legs:0,untilAll:false,pad:'phone',tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'搶快賽'};
 let presets=[],series={rounds:0,tot:{}},lastAdd=null;
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(cfg,d.cfg||{});presets=d.presets||[];series=d.series||series}
   else{const o=JSON.parse(localStorage.getItem('mul99-pk-v2')||'null');if(o&&o.cfg)for(const k of ['k','names','sec','n','dur','tables','from'])if(o.cfg[k]!=null)cfg[k]=o.cfg[k]}}catch(e){}
@@ -313,7 +313,17 @@ function next(s){
 
 /* 搶快：第一組答對指定題數，全部停止 */
 function finish(w){
-  game.over=true;w.fin=performance.now()-game.t0;
+  w.fin=performance.now()-game.t0;
+  if(cfg.untilAll){
+    const order=sides.filter(x=>x.fin!=null).length;
+    w.done=true;w.st='done';w.el.classList.remove('relay');w.el.classList.add('done');
+    w.q.textContent=`第 ${order} 名！`;w.ans.className='ans good';w.ans.textContent=fmt(w.fin);
+    w.pg.textContent=game.mode==='legs'?'跑完了，等其他組…':'完成，等其他組…';w.tm.textContent='';w.bi.style.width='0%';w.bar.classList.remove('warn');
+    snd(order===1?'win':'ok');
+    if(sides.every(x=>x.fin!=null)){game.over=true;setTimeout(endGame,1400)}
+    return;
+  }
+  game.over=true;
   for(const s of sides){s.st='done';s.el.classList.remove('relay');s.tm.textContent='';s.bar.classList.remove('warn');if(s!==w)s.el.classList.add('done')}
   w.q.textContent=game.mode==='legs'?'跑完了！':'完成！';w.ans.className='ans good';w.ans.textContent=fmt(w.fin);snd('win');
   setTimeout(endGame,1400);
@@ -448,6 +458,8 @@ function drawForm(msg=''){
 
   <h3>怎麼結束</h3>
   <div class="row">${chip('end','race','搶快：先答對的贏')}${chip('end','fixed','固定題數：比分數')}${chip('end','time','限時：比分數')}</div>
+  ${legsMode()||cfg.end==='race'?`<div class="row"><b>有一組完成後</b>${chip('untilAll',false,'立即結束，公布結果')}${chip('untilAll',true,'其他組繼續，全部完成再排名')}</div>
+  <p class="sub">${cfg.untilAll?'先完成的組會顯示名次和時間，其他組繼續比，全部完成後依完成時間排名。老師也可以隨時按「結束本場」。':'第一組完成時，所有組立刻停止，其他組依進度排名。'}</p>`:''}
   <p class="sub">${legsMode()?'目前設定了接力棒數，比賽會在有一組跑完全部棒次時結束，這裡的設定暫時用不到。':endDesc}</p>
   <div class="row">${cfg.end==='time'?[1,2,3,5].map(v=>chip('dur',v,v+' 分鐘')).join('')+num('dur',1,30,'分鐘','自訂'):[5,8,10,15,20].map(v=>chip('n',v,v+' 題')).join('')+num('n',1,99,'題',cfg.end==='race'?'要答對':'每組')}</div>
 
