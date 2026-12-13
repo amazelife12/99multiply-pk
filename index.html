@@ -72,7 +72,8 @@ main .filler{display:none}
 .pad button{font-family:"Baloo 2","Noto Sans TC",sans-serif;font-weight:800;font-size:max(15px,calc(var(--u)*10));line-height:1;border:0;border-radius:max(8px,calc(var(--u)*2.4));background:rgba(255,255,255,.22);color:#fff;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;padding:0}
 .pad button.sm{font-size:max(14px,calc(var(--u)*5.2));background:rgba(0,0,0,.18)}
 .pad button.hit{background:#fff;color:var(--dk)}
-.side.done .pad{opacity:.3}
+.side.done .pad,.side.relay .pad{opacity:.3}
+.ans.swap{background:var(--y);color:var(--dk)}
 .x{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;background:rgba(200,20,20,.4)}
 .x svg{width:min(62cqw,62cqh);height:auto;filter:drop-shadow(0 6px 0 rgba(0,0,0,.25))}
 .x.on{opacity:1;animation:xf .6s ease-out forwards}
@@ -170,13 +171,14 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 const $=s=>document.querySelector(s);
 const KEY='mul99-pk-v3';
 const COLORS=['#e5483d','#2d6fe0','#14995a','#8a4fd6','#e2740a','#0d8ea3'];
-const RULES=['end','n','dur','sec','wrong','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
+const RULES=['end','n','dur','sec','wrong','relay','relayOn','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
 const BUILTIN=[
-  {name:'搶快賽',rules:{end:'race',n:8,sec:8,wrong:'retry',ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
-  {name:'限時賽',rules:{end:'time',dur:2,sec:8,wrong:'retry',ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
-  {name:'計分賽',rules:{end:'fixed',n:10,sec:10,wrong:'skip',ptsOk:10,ptsBad:0,r1:5,r2:3,r3:1}}
+  {name:'搶快賽',rules:{end:'race',n:8,sec:8,wrong:'retry',relay:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
+  {name:'限時賽',rules:{end:'time',dur:2,sec:8,wrong:'retry',relay:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
+  {name:'計分賽',rules:{end:'fixed',n:10,sec:10,wrong:'skip',relay:0,ptsOk:10,ptsBad:0,r1:5,r2:3,r3:1}},
+  {name:'接力賽',rules:{end:'race',n:10,sec:10,wrong:'retry',relay:3,relayOn:'ok',ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}}
 ];
-const cfg={k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'race',n:8,dur:2,sec:8,wrong:'retry',tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'搶快賽'};
+const cfg={k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'race',n:8,dur:2,sec:8,wrong:'retry',relay:0,relayOn:'ok',pad:'phone',tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'搶快賽'};
 let presets=[],series={rounds:0,tot:{}},lastAdd=null;
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(cfg,d.cfg||{});presets=d.presets||[];series=d.series||series}
   else{const o=JSON.parse(localStorage.getItem('mul99-pk-v2')||'null');if(o&&o.cfg)for(const k of ['k','names','sec','n','dur','tables','from'])if(o.cfg[k]!=null)cfg[k]=o.cfg[k]}}catch(e){}
@@ -193,7 +195,7 @@ function snd(t){if(!cfg.sound||!ac)return;try{let at=ac.currentTime;for(const[f,
 const audio=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
 
 /* ---------- 各組區塊（數字鍵排法同計算機）---------- */
-const KEYS=[7,8,9,4,5,6,1,2,3,'清除',0,'⌫'];
+const KEYS={phone:[1,2,3,4,5,6,7,8,9,'清除',0,'⌫'],calc:[7,8,9,4,5,6,1,2,3,'清除',0,'⌫']};
 const XSVG='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#fff"/><path d="M29 29L71 71M71 29L29 71" stroke="#e01b1b" stroke-width="15" stroke-linecap="round"/></svg>';
 const arena=$('#arena');
 let sides=[],game=null;
@@ -203,7 +205,7 @@ function build(){
     <div class="info"><div class="top"><b class="tn"></b><span class="sc">0</span></div>
     <div class="bar"><i></i></div><div class="meta"><span class="pg"></span><span class="tm"></span></div>
     <div class="q">? × ?</div><div class="ans"></div></div>
-    <div class="pad">${KEYS.map(v=>`<button type="button" data-v="${v}"${typeof v==='string'?' class="sm"':''} aria-label="${v==='⌫'?'刪除':v}">${v}</button>`).join('')}</div>
+    <div class="pad">${(KEYS[cfg.pad]||KEYS.phone).map(v=>`<button type="button" data-v="${v}"${typeof v==='string'?' class="sm"':''} aria-label="${v==='⌫'?'刪除':v}">${v}</button>`).join('')}</div>
   </div><div class="x" aria-hidden="true">${XSVG}</div></section>`).join('')+(cfg.k===5?'<div class="filler">加油！<br>算得又快又對</div>':'');
   sides=[...arena.querySelectorAll('.side')].map((el,i)=>({i,el,tn:el.querySelector('.tn'),sc:el.querySelector('.sc'),bar:el.querySelector('.bar'),bi:el.querySelector('.bar i'),pg:el.querySelector('.pg'),tm:el.querySelector('.tm'),q:el.querySelector('.q'),ans:el.querySelector('.ans'),x:el.querySelector('.x')}));
   sides.forEach(s=>{s.tn.textContent=nm(s.i);s.pg.textContent='等老師開始'});
@@ -224,13 +226,13 @@ function makeQs(len){
   return out;
 }
 const ruleText=()=>cfg.end==='race'?`先答對 ${cfg.n} 題的組獲勝`:cfg.end==='fixed'?`每組 ${cfg.n} 題，比分數`:`限時 ${fmt(cfg.dur*60000)}，比分數`;
-const progress=s=>game.mode==='race'?`答對 ${s.c} / ${cfg.n}`:game.mode==='fixed'?`第 ${Math.min(s.idx+1,cfg.n)} / ${cfg.n} 題`:`第 ${s.idx+1} 題`;
+const progress=s=>(cfg.relay>0?`第 ${s.leg} 棒・`:'')+(game.mode==='race'?`答對 ${s.c} / ${cfg.n}`:game.mode==='fixed'?`第 ${Math.min(s.idx+1,cfg.n)} / ${cfg.n} 題`:`第 ${s.idx+1} 題`);
 
 function startGame(){
   build();audio();
   game={on:false,paused:false,over:false,mode:cfg.end};
   const len=cfg.end==='fixed'?cfg.n:cfg.end==='race'?cfg.n+300:400;
-  sides.forEach(s=>{Object.assign(s,{name:nm(s.i),qs:makeQs(len),idx:0,pts:0,c:0,w:0,miss:0,inp:'',st:'wait',done:false,fin:null});s.pg.textContent=ruleText();s.bar.style.visibility=cfg.sec?'':'hidden'});
+  sides.forEach(s=>{Object.assign(s,{name:nm(s.i),qs:makeQs(len),idx:0,pts:0,c:0,w:0,miss:0,inp:'',st:'wait',done:false,fin:null,leg:1});s.el.classList.remove('relay');s.pg.textContent=ruleText();s.bar.style.visibility=cfg.sec?'':'hidden'});
   const ck=$('#clock');ck.hidden=false;ck.className='clock';ck.textContent=cfg.end==='time'?fmt(cfg.dur*60000):'0:00';
   $('#bPause').hidden=false;$('#bStop').hidden=false;$('#bSet').disabled=true;$('#bScore').hidden=true;
   const cd=$('#cd');cd.className='cd open';let n=3;
@@ -260,11 +262,11 @@ function press(s,v){
     s.c++;s.pts+=cfg.ptsOk;s.sc.textContent=s.pts;
     s.st='frozen';s.ans.className='ans good';snd('ok');
     if(game.mode==='race'){s.pg.textContent=progress(s);if(s.c>=cfg.n){finish(s);return}}
-    setTimeout(()=>next(s),450);
+    setTimeout(()=>after(s,true),450);
   }else{
     s.w++;s.pts=Math.max(0,s.pts-cfg.ptsBad);s.sc.textContent=s.pts;
     flashX(s);snd('bad');
-    if(cfg.wrong==='skip'){s.st='frozen';s.ans.className='ans late';s.ans.textContent=`答錯！答案 ${ans}`;setTimeout(()=>next(s),1200)}
+    if(cfg.wrong==='skip'){s.st='frozen';s.ans.className='ans late';s.ans.textContent=`答錯！答案 ${ans}`;setTimeout(()=>after(s,false),1200)}
     else{s.st='hold';s.ans.className='ans bad';setTimeout(()=>{if(s.st!=='hold')return;s.inp='';s.ans.className='ans';s.ans.textContent='';s.st='play'},450)}
   }
 }
@@ -272,9 +274,21 @@ function press(s,v){
 function timeout(s){
   const q=s.qs[s.idx];s.st='frozen';s.miss++;
   s.ans.className='ans late';s.ans.textContent=`時間到！答案 ${q[0]*q[1]}`;s.bi.style.width='0%';s.tm.textContent='0 秒';snd('late');
-  setTimeout(()=>next(s),1300);
+  setTimeout(()=>after(s,false),1300);
 }
 
+/* 一題結束：接力賽就先換人，否則直接下一題 */
+function after(s,ok){
+  if(!game||!game.on||game.over)return;
+  const last=game.mode==='fixed'&&s.idx+1>=cfg.n;
+  if(cfg.relay>0&&!last&&(ok||cfg.relayOn==='any'))relay(s);else next(s);
+}
+function relay(s){
+  s.leg++;s.st='relay';s.el.classList.add('relay');
+  s.relayEnd=(game.paused?game.pt:performance.now())+cfg.relay*1000;
+  s.q.textContent='換人！';s.ans.className='ans swap';s.ans.textContent=cfg.relay;
+  s.pg.textContent=`第 ${s.leg} 棒準備`;s.tm.textContent='';s.bi.style.width='0%';s.bar.classList.remove('warn');
+}
 function next(s){
   if(!game||!game.on||game.over)return;
   s.idx++;
@@ -284,13 +298,13 @@ function next(s){
     if(sides.every(x=>x.done)){game.over=true;setTimeout(endGame,800)}
     return;
   }
-  load(s);
+  s.el.classList.remove('relay');load(s);
 }
 
 /* 搶快：第一組答對指定題數，全部停止 */
 function finish(w){
   game.over=true;w.fin=performance.now()-game.t0;
-  for(const s of sides){s.st='done';s.tm.textContent='';s.bar.classList.remove('warn');if(s!==w)s.el.classList.add('done')}
+  for(const s of sides){s.st='done';s.el.classList.remove('relay');s.tm.textContent='';s.bar.classList.remove('warn');if(s!==w)s.el.classList.add('done')}
   w.q.textContent='完成！';w.ans.className='ans good';w.ans.textContent=fmt(w.fin);snd('win');
   setTimeout(endGame,1400);
 }
@@ -298,8 +312,13 @@ function finish(w){
 function tick(){
   if(game&&game.on&&!game.paused&&!game.over){
     const now=performance.now(),ck=$('#clock');
-    if(game.mode==='time'){const left=Math.max(0,game.end-now);ck.textContent=fmt(left);ck.classList.toggle('warn',left<10000);if(left<=0){game.over=true;sides.forEach(s=>s.st='done');endGame();requestAnimationFrame(tick);return}}
+    if(game.mode==='time'){const left=Math.max(0,game.end-now);ck.textContent=fmt(left);ck.classList.toggle('warn',left<10000);if(left<=0){game.over=true;sides.forEach(s=>{s.st='done';s.el.classList.remove('relay')});endGame();requestAnimationFrame(tick);return}}
     else ck.textContent=fmt(now-game.t0);
+    for(const s of sides){
+      if(s.st!=='relay')continue;
+      const r=s.relayEnd-now;
+      if(r<=0)next(s);else{const t=String(Math.ceil(r/1000));if(s.ans.textContent!==t){s.ans.textContent=t;snd('tick')}}
+    }
     if(cfg.sec)for(const s of sides){
       if(s.st!=='play'&&s.st!=='hold')continue;
       const rem=Math.max(0,s.deadline-now);
@@ -317,7 +336,7 @@ function pause(){
   if(!game||!game.on||game.over)return;
   const cd=$('#cd');
   if(!game.paused){game.paused=true;game.pt=performance.now();cd.className='cd open small';cd.textContent='暫停中・點一下繼續';$('#bPause').textContent='繼續'}
-  else{const d=performance.now()-game.pt;sides.forEach(s=>{if(s.deadline)s.deadline+=d});if(game.t0)game.t0+=d;if(game.end)game.end+=d;game.paused=false;cd.className='cd';$('#bPause').textContent='暫停'}
+  else{const d=performance.now()-game.pt;sides.forEach(s=>{if(s.deadline)s.deadline+=d;if(s.relayEnd)s.relayEnd+=d});if(game.t0)game.t0+=d;if(game.end)game.end+=d;game.paused=false;cd.className='cd';$('#bPause').textContent='暫停'}
 }
 $('#bPause').addEventListener('click',pause);
 $('#cd').addEventListener('click',()=>{if(game&&game.paused)pause()});
@@ -428,6 +447,11 @@ function drawForm(msg=''){
   <h3>答錯時</h3>
   <div class="row">${chip('wrong','retry','可以馬上重答')}${chip('wrong','skip','直接跳下一題')}</div>
 
+  <h3>接力</h3>
+  <div class="row">${chip('relay',0,'不接力')}${[2,3,5].map(v=>chip('relay',v,`換人 ${v} 秒`)).join('')}${num('relay',0,30,'秒','自訂')}</div>
+  ${cfg.relay>0?`<div class="row">${chip('relayOn','ok','答對才換人')}${chip('relayOn','any','每題都換（時間到或答錯跳過也換）')}</div>
+  <p class="sub">每組排成一列，${cfg.relayOn==='ok'?'答對一題':'每答完一題'}後畫面顯示「換人！」倒數 ${cfg.relay} 秒，下一位小朋友上前接著答。換人時間不算在每題秒數裡。</p>`:'<p class="sub">選了換人秒數，就變成接力賽：每組輪流派人上場作答。</p>'}
+
   <h3>題目範圍</h3>
   <div class="row">${[1,2,3,4,5,6,7,8,9].map(t=>`<button type="button" class="chip${cfg.tables.includes(t)?' on':''}" data-tb="${t}">${t} 的乘法</button>`).join('')}<button type="button" class="chip" data-tb="all">全選 2–9</button><button type="button" class="chip" data-tb="none">全部取消</button></div>
   <div class="row">${chip('from',1,'乘數從 1 開始')}${chip('from',2,'乘數從 2 開始')}</div>
@@ -442,6 +466,9 @@ function drawForm(msg=''){
   <div class="row">${chip('series',false,'單場計分')}${chip('series',true,'累積多輪，最後結算')}</div>
   <p class="sub">${cfg.series?`每一輪的得分會加進總成績，適合每組輪流派人上場；全部人次比完再按「結算總成績」。目前已累積 ${series.rounds} 輪。`:'每場比完就看這場的結果，不累積，適合男生對女生這類一場定勝負的比賽。'}</p>
   ${cfg.series&&series.rounds?'<div class="row"><button type="button" class="btn lt" id="sView">看累積總成績</button><button type="button" class="btn lt" id="sClear">清除累積成績</button></div>':''}
+
+  <h3>數字鍵排法</h3>
+  <div class="row">${chip('pad','phone','1 2 3 在最上面')}${chip('pad','calc','7 8 9 在最上面（計算機）')}</div>
 
   <label class="chk"><input type="checkbox" id="sound"${cfg.sound?' checked':''}>音效</label>`;
 }
