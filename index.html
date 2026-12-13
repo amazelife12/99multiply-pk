@@ -188,14 +188,14 @@ const $=s=>document.querySelector(s);
 const KEY='mul99-pk-v3';
 const COLORS=['#e5483d','#2d6fe0','#14995a','#8a4fd6','#e2740a','#0d8ea3'];
 const SAVEKEYS=()=>[...RULES,'k','names','icons','ppl','classN','roster','pad','v'];
-const RULES=['type','win','limit','end','n','dur','sec','wrong','tries','relay','relayOn','legSec','legs','untilAll','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
+const RULES=['qmode','type','win','limit','end','n','dur','sec','wrong','tries','relay','relayOn','legSec','legs','untilAll','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
 const BUILTIN=[
   {name:'分組賽',rules:{type:'solo',win:'speed',end:'race',n:8,sec:8,wrong:'retry',tries:3,relay:0,legs:0,untilAll:false,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
   {name:'限時賽',rules:{type:'solo',win:'score',limit:'time',end:'time',dur:2,sec:8,wrong:'retry',tries:3,relay:0,legs:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
   {name:'計分賽',rules:{type:'solo',win:'score',limit:'count',end:'fixed',n:10,sec:10,wrong:'skip',tries:1,relay:0,legs:0,ptsOk:10,ptsBad:0,r1:5,r2:3,r3:1}},
   {name:'接力賽',rules:{type:'relay',win:'speed',n:10,sec:10,wrong:'retry',tries:2,relay:3,relayOn:'tries',untilAll:true,end:'relay',v:2,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}}
 ];
-const cfg={type:'solo',win:'speed',limit:'count',k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'race',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'tries',legSec:20,legs:5,untilAll:false,pad:'phone',ppl:5,classN:29,roster:'',icons:['bunny','cat','bear','panda','chick','frog'],tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'分組賽'};
+const cfg={qmode:'same',type:'solo',win:'speed',limit:'count',k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'race',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'tries',legSec:20,legs:5,untilAll:false,pad:'phone',ppl:5,classN:29,roster:'',icons:['bunny','cat','bear','panda','chick','frog'],tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'分組賽'};
 const NSLOT=6;
 let tour=null,heat=null;
 let slots=Array(NSLOT).fill(null),series={rounds:0,tot:{}},lastAdd=null;
@@ -274,6 +274,25 @@ arena.addEventListener('pointerdown',e=>{
   press(sides[+b.closest('.side').dataset.i],b.dataset.v);
 });
 
+/* 一套題目：每一組拿到一樣的題目，只是順序不同 */
+const deckKey=()=>`${cfg.tables.join(',')}|${cfg.from}|${cfg.n}|${cfg.legs}|${cfg.end}|${cfg.relayOn}`;
+const shuffle=a=>{const p=a.slice();for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p};
+function deckSize(mode){
+  const pool=cfg.tables.length*(10-cfg.from);
+  if(mode==='fixed'||mode==='race')return cfg.n;
+  if(mode==='legs'&&!RT())return cfg.legs;
+  return Math.max(pool,10);
+}
+function makeDeck(size){
+  const pool=[];for(const a of cfg.tables)for(let b=cfg.from;b<=9;b++)pool.push([a,b]);
+  const out=[];while(out.length<size)out.push(...shuffle(pool));
+  return out.slice(0,size);
+}
+function fromDeck(len,deck){
+  const out=[];let last='';
+  while(out.length<len){for(const q of shuffle(deck)){if(out.length>=len)break;if(q.join()===last&&deck.length>1){out.push(q);continue}out.push(q);last=q.join()}}
+  return out;
+}
 function makeQs(len){
   const pool=[];for(const a of cfg.tables)for(let b=cfg.from;b<=9;b++)pool.push([a,b]);
   const out=[];let last='';
@@ -304,7 +323,13 @@ function startGame(){
   derive();cfg.legs=cfg.ppl;build();audio();
   game={tour:cfg.type==='indiv'&&tour?tour.stage:null,on:false,paused:false,over:false,mode:legsMode()?'legs':cfg.end,rt:RT(),rs:legsMode()&&cfg.win==='score'};
   const len=game.mode==='fixed'?cfg.n:game.mode==='race'?cfg.n+300:400;
-  sides.forEach(s=>{Object.assign(s,{name:nm(s.i),qs:makeQs(len),idx:0,pts:0,c:0,w:0,miss:0,inp:'',st:'wait',done:false,fin:null,leg:1,ld:0});s.el.classList.remove('relay');s.pg.textContent=ruleText();s.bar.style.visibility=(effSec()||RT())?'':'hidden'});
+  let deck=null;
+  if(cfg.qmode==='same'){
+    const size=deckSize(game.mode);
+    if(game.tour&&tour){if(!tour.deck||tour.deck.length!==size||tour.deckKey!==deckKey())tour.deck=makeDeck(size),tour.deckKey=deckKey();deck=tour.deck}
+    else deck=makeDeck(size);
+  }
+  sides.forEach(s=>{Object.assign(s,{name:nm(s.i),qs:deck?fromDeck(len,deck):makeQs(len),idx:0,pts:0,c:0,w:0,miss:0,inp:'',st:'wait',done:false,fin:null,leg:1,ld:0});s.el.classList.remove('relay');s.pg.textContent=ruleText();s.bar.style.visibility=(effSec()||RT())?'':'hidden'});
   const ck=$('#clock');ck.hidden=false;ck.className='clock';ck.textContent=game.mode==='time'?fmt(cfg.dur*60000):'0:00';
   $('#bPause').hidden=false;$('#bStop').hidden=false;$('#bSet').disabled=true;$('#bScore').hidden=true;
   const cd=$('#cd');cd.className='cd open';let n=3;
@@ -611,7 +636,7 @@ function drawForm(msg=''){
     :(cfg.win==='speed'?`每組 ${P} 人排成一列輪流上場，跑 ${P} 棒，最快跑完的組獲勝。${cfg.relayOn==='until'?'每一棒同一題可以一直重答，答對才換人。':`每一棒答一題，答對、${cfg.tries} 次機會用完或時間到就換人。`}`
     :`每組 ${P} 人排成一列輪流上場，跑 ${P} 棒，全部跑完後總分最高的組獲勝。${cfg.relayOn==='time'?`每人 ${cfg.legSec} 秒，能答幾題就答幾題。`:`每人答一題，有 ${cfg.tries} 次機會。`}`);
   const endDesc={relay:'每組輪流派人上場接力。',race:'每組派一位小朋友上場答到底，最先答對指定題數的組獲勝。時間到或答錯跳過的題目不算。',fixed:'每組答一樣多題，全部答完後比分數；同分時先答完的贏。',time:'時間到全部停止，比分數。'}[cfg.end];
-  const tabNote=cfg.tables.length?`題目從 ${cfg.tables.join('、')} 的乘法表（× ${cfg.from} 到 × 9）隨機出，每一組題目都不一樣。`:'請至少選一個乘法表。';
+  const tabNote=cfg.tables.length?`題目從 ${cfg.tables.join('、')} 的乘法表（× ${cfg.from} 到 × 9）隨機出。${cfg.qmode==='same'?(IND?'每位選手（包含不同輪）拿到同一套題目，只是順序不同，難度一樣。':'每一組拿到同一套題目，只是順序不同，難度一樣。'):'每一組各自隨機出題，題目內容會不一樣。'}`:'請至少選一個乘法表。';
   form.innerHTML=`
   <h3>賽制</h3>
   <div class="row">${chip('type','indiv','個人賽')}${chip('type','solo','分組賽')}${chip('type','relay','接力賽')}</div>
@@ -661,6 +686,7 @@ function drawForm(msg=''){
   <h3>題目範圍</h3>
   <div class="row">${[1,2,3,4,5,6,7,8,9].map(t=>`<button type="button" class="chip${cfg.tables.includes(t)?' on':''}" data-tb="${t}">${t} 的乘法</button>`).join('')}<button type="button" class="chip" data-tb="all">全選 2–9</button><button type="button" class="chip" data-tb="none">全部取消</button></div>
   <div class="row">${chip('from',1,'乘數從 1 開始')}${chip('from',2,'乘數從 2 開始')}</div>
+  <div class="row">${chip('qmode','same','同一套題目，順序打亂')}${chip('qmode','rand','各自完全隨機')}</div>
   <p class="sub">${tabNote}</p>
 
 
