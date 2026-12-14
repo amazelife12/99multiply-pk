@@ -9,7 +9,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+body{margin:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;font-size:16px}
 button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .btn{font-weight:900;border:0;border-radius:12px;padding:8px 16px;min-height:44px;background:var(--dk);color:#fff;cursor:pointer}
@@ -101,7 +101,7 @@ main .filler{display:none}
 .del{min-height:42px;min-width:40px;border:2px solid var(--line);border-left:0;border-radius:0 99px 99px 0;background:transparent;color:var(--ink);font-weight:900;cursor:pointer}
 .del[data-arm]{background:var(--red);color:#fff;border-color:var(--red);padding:0 10px}
 .numf{display:inline-flex;align-items:center;gap:6px;font-weight:900}
-.numf input,#pName{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+.numf input,#pName,input{-webkit-user-select:text;user-select:text;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
 .numf input{width:76px}
 #pName{flex:1 1 180px}
 .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:6px}
@@ -274,6 +274,8 @@ function build(){
   sides=[...arena.querySelectorAll('.side')].map((el,i)=>({i,el,tn:el.querySelector('.tn'),sc:el.querySelector('.sc'),bar:el.querySelector('.bar'),bi:el.querySelector('.bar i'),pg:el.querySelector('.pg'),tm:el.querySelector('.tm'),q:el.querySelector('.q'),ans:el.querySelector('.ans'),x:el.querySelector('.x')}));
   sides.forEach(s=>{s.tn.innerHTML=`<span class="tico">${animal(icoOf(s.i),'100%')}</span><span class="tnm">${esc(nm(s.i))}</span>`;s.pg.textContent='等老師開始'});
 }
+/* 防止小朋友長按或誤觸時跳出右鍵選單（輸入框除外，保留貼上功能） */
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,select'))e.preventDefault()});
 arena.addEventListener('pointerdown',e=>{
   const b=e.target.closest('.pad button');if(!b)return;e.preventDefault();
   b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),120);
