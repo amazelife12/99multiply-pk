@@ -100,6 +100,7 @@ main .filler{display:none}
 .box h2{margin:0 0 6px;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1}
 .box h3{margin:18px 0 6px;font-size:18px;font-weight:900}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}
+.row>b::before{content:"🔹";font-size:1em;margin-right:.3em}
 .chip{min-height:42px;padding:4px 14px;border-radius:99px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:900;cursor:pointer}
 .chip.on{background:var(--dk);border-color:var(--dk);color:#fff}
 :root[data-theme=dark] .chip.on{background:var(--y);color:var(--dk);border-color:var(--y)}
