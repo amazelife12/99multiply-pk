@@ -697,7 +697,7 @@ function drawForm(msg=''){
   <p class="sub">${GUIDE}</p>
 
   ${cfg.type!=='relay'&&cfg.win==='speed'?timeRow():''}
-  ${cfg.type!=='relay'&&cfg.win==='score'?`<div class="row"><b>比到</b>${chip('limit','count','答完固定題數')}${chip('limit','time','限時')}</div>
+  ${cfg.type!=='relay'&&cfg.win==='score'?`<div class="row"><b>結束</b>${chip('limit','count','答完固定題數')}${chip('limit','time','限時')}</div>
   ${cfg.limit==='time'?timeRow():`<div class="row"><b>${IND?'每人':'每組'}</b>${[5,8,10,15,20].map(v=>chip('n',v,v+' 題')).join('')}${num('n',1,99,'題','自訂')}</div>`}`:''}
 
   ${cfg.type==='relay'?`<div class="row"><b>換人方式</b>${cfg.win==='speed'?chip('relayOn','tries','每題有幾次機會，用完換下一棒')+chip('relayOn','until','重複作答，直到答對才換下一棒'):chip('relayOn','tries','每人答一題就換人')+chip('relayOn','time','每人固定秒數，時間到換人')}</div>
