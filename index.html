@@ -516,7 +516,7 @@ function confirm2(btn,label,fn){
   btn.dataset.orig=btn.textContent;btn.dataset.arm=1;btn.textContent=label;
   setTimeout(()=>{if(btn.isConnected&&btn.dataset.arm){delete btn.dataset.arm;btn.textContent=btn.dataset.orig}},3000);
 }
-$('#bStop').addEventListener('click',e=>confirm2(e.currentTarget,'再按一次確定',()=>{if(!game)return;if(game.paused)pause();if(game.on){game.over=true;endGame()}else{game=null;afterGame();build()}}));
+$('#bStop').addEventListener('click',()=>{if(!game)return;if(game.paused)pause();if(game.on){game.over=true;endGame()}else{game=null;afterGame();build()}});
 
 function afterGame(){$('#clock').hidden=true;$('#bPause').hidden=true;$('#bPause').textContent='暫停';$('#bStop').hidden=true;$('#bSet').disabled=false;$('#bGo').disabled=false;$('#bScore').hidden=!(cfg.series||inTour()||cfg.type==='practice');$('#bScore').textContent=cfg.type==='practice'?'練習紀錄':'總成績';$('#cd').className='cd'}
 
