@@ -202,14 +202,14 @@ const $=s=>document.querySelector(s);
 const KEY='mul99-pk-v3';
 const COLORS=['#e5483d','#2d6fe0','#14995a','#8a4fd6','#e2740a','#0d8ea3'];
 const SAVEKEYS=()=>[...RULES,'k','names','icons','ppl','classN','roster','pad','v'];
-const RULES=['qmode','type','win','limit','end','n','dur','sec','wrong','tries','relay','relayOn','legSec','legs','untilAll','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
+const RULES=['cdSec','qmode','type','win','limit','end','n','dur','sec','wrong','tries','relay','relayOn','legSec','legs','untilAll','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
 const BUILTIN=[
   {name:'分組賽',rules:{type:'solo',win:'speed',end:'time',dur:2,n:8,sec:8,wrong:'retry',tries:3,relay:0,legs:0,untilAll:false,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
   {name:'限時賽',rules:{type:'solo',win:'score',limit:'time',end:'time',dur:2,sec:8,wrong:'retry',tries:3,relay:0,legs:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
   {name:'計分賽',rules:{type:'solo',win:'score',limit:'count',end:'fixed',n:10,sec:10,wrong:'skip',tries:1,relay:0,legs:0,ptsOk:10,ptsBad:0,r1:5,r2:3,r3:1}},
   {name:'接力賽',rules:{type:'relay',win:'speed',n:10,sec:10,wrong:'retry',tries:2,relay:3,relayOn:'tries',untilAll:true,end:'relay',v:2,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}}
 ];
-const cfg={qmode:'same',type:'solo',win:'speed',limit:'time',k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'time',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'tries',legSec:20,legs:5,untilAll:false,pad:'phone',ppl:5,classN:29,roster:'',icons:['bunny','cat','bear','panda','chick','frog'],tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'分組賽'};
+const cfg={cdSec:5,qmode:'same',type:'solo',win:'speed',limit:'time',k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'time',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'tries',legSec:20,legs:5,untilAll:false,pad:'phone',ppl:5,classN:29,roster:'',icons:['bunny','cat','bear','panda','chick','frog'],tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'分組賽'};
 const NSLOT=6;
 let tour=null,heat=null;
 let slots=Array(NSLOT).fill(null),series={rounds:0,tot:{}},lastAdd=null;
@@ -348,7 +348,7 @@ function startGame(){
   sides.forEach(s=>{Object.assign(s,{name:nm(s.i),qs:deck?fromDeck(len,deck):makeQs(len),idx:0,pts:0,c:0,w:0,miss:0,inp:'',st:'wait',done:false,fin:null,leg:1,ld:0});s.el.classList.remove('relay');s.pg.textContent=ruleText();s.bar.style.visibility=(effSec()||RT())?'':'hidden'});
   const ck=$('#clock');ck.hidden=false;ck.className='clock';ck.textContent=game.mode==='time'?fmt(cfg.dur*60000):'0:00';
   $('#bPause').hidden=false;$('#bStop').hidden=false;$('#bSet').disabled=true;$('#bGo').disabled=true;$('#bScore').hidden=true;
-  const cd=$('#cd');cd.className='cd open';let n=5;
+  const cd=$('#cd');cd.className='cd open';let n=cfg.cdSec;
   const step=()=>{if(!game)return;
     if(n>0){cd.textContent=n;snd('tick');n--;setTimeout(step,1000)}
     else{cd.textContent='開始！';snd('go');setTimeout(()=>{if(!game)return;cd.className='cd';game.on=true;game.t0=performance.now();if(game.mode==='time')game.end=game.t0+cfg.dur*60000;if(RT())sides.forEach(s=>s.legEnd=game.t0+cfg.legSec*1000);sides.forEach(load)},500)}};
@@ -652,7 +652,7 @@ function openSettings(){drawForm();$('#saveP').hidden=true;$('#err').textContent
 const form=$('#form');
 let pickFor=null;
 /* 所有數字設定都限制在合理範圍內，避免出現負數或超出範圍的值 */
-const NUMLIM={classN:[2,60],ppl:[1,40],n:[1,99],legSec:[5,300],sec:[2,99],tries:[1,9],relay:[1,30],ptsOk:[0,99],ptsBad:[0,99],r1:[0,99],r2:[0,99],r3:[0,99]};
+const NUMLIM={cdSec:[1,30],classN:[2,60],ppl:[1,40],n:[1,99],legSec:[5,300],sec:[2,99],tries:[1,9],relay:[1,30],ptsOk:[0,99],ptsBad:[0,99],r1:[0,99],r2:[0,99],r3:[0,99]};
 function clampNums(){for(const k in NUMLIM){const [lo,hi]=NUMLIM[k];const v=Math.round(+cfg[k]);cfg[k]=Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):lo}}
 function drawForm(msg=''){
   clampNums();
@@ -695,6 +695,7 @@ function drawForm(msg=''){
   <h3>比賽方式</h3>
   ${PR?'':`<div class="row"><b>怎麼比</b>${chip('win','speed','計時')}${chip('win','score','計分')}</div>`}
   <p class="sub">${GUIDE}</p>
+  <div class="row"><b>開始倒數</b>${[3,5,10].map(v=>chip('cdSec',v,v+' 秒')).join('')}${num('cdSec',1,30,'秒','自訂')}</div>
 
   ${cfg.type!=='relay'&&cfg.win==='speed'?timeRow():''}
   ${cfg.type!=='relay'&&cfg.win==='score'?`<div class="row"><b>結束</b>${chip('limit','count','答完固定題數')}${chip('limit','time','限時')}</div>
