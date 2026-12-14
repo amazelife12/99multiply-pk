@@ -338,9 +338,9 @@ function startGame(){
   sides.forEach(s=>{Object.assign(s,{name:nm(s.i),qs:deck?fromDeck(len,deck):makeQs(len),idx:0,pts:0,c:0,w:0,miss:0,inp:'',st:'wait',done:false,fin:null,leg:1,ld:0});s.el.classList.remove('relay');s.pg.textContent=ruleText();s.bar.style.visibility=(effSec()||RT())?'':'hidden'});
   const ck=$('#clock');ck.hidden=false;ck.className='clock';ck.textContent=game.mode==='time'?fmt(cfg.dur*60000):'0:00';
   $('#bPause').hidden=false;$('#bStop').hidden=false;$('#bSet').disabled=true;$('#bScore').hidden=true;
-  const cd=$('#cd');cd.className='cd open';let n=3;
+  const cd=$('#cd');cd.className='cd open';let n=5;
   const step=()=>{if(!game)return;
-    if(n>0){cd.textContent=n;snd('tick');n--;setTimeout(step,800)}
+    if(n>0){cd.textContent=n;snd('tick');n--;setTimeout(step,1000)}
     else{cd.textContent='開始！';snd('go');setTimeout(()=>{if(!game)return;cd.className='cd';game.on=true;game.t0=performance.now();if(game.mode==='time')game.end=game.t0+cfg.dur*60000;if(RT())sides.forEach(s=>s.legEnd=game.t0+cfg.legSec*1000);sides.forEach(load)},500)}};
   step();
 }
