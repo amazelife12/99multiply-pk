@@ -59,6 +59,10 @@ main .filler{display:none}
 .tn{font-weight:900;font-size:max(14px,calc(var(--u)*6.5));line-height:1.1;overflow:hidden;white-space:nowrap;display:flex;align-items:center;gap:.25em}
 .tico{flex:none;width:1.9em;height:1.9em;background:rgba(255,255,255,.92);border-radius:50%;display:grid;place-items:center;padding:.08em}
 .tnm{overflow:hidden;text-overflow:ellipsis}
+.tr{display:flex;align-items:center;gap:calc(var(--u)*1.6);flex:none}
+.rk{font-weight:900;font-size:max(13px,calc(var(--u)*5.5));line-height:1;background:rgba(255,255,255,.92);color:var(--dk);border-radius:99px;padding:.35em .8em;white-space:nowrap}
+.rk:empty{display:none}
+.rk.r1{background:var(--y)}
 .sc{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:max(20px,calc(var(--u)*10));line-height:1}
 .bar{height:max(8px,calc(var(--u)*2.2));background:rgba(0,0,0,.25);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;width:100%;background:#fff;border-radius:99px}
@@ -89,7 +93,9 @@ main .filler{display:none}
 <style>
 .modal{position:fixed;inset:0;background:rgba(20,16,30,.62);display:none;align-items:center;justify-content:center;padding:12px;z-index:5}
 .modal.open{display:flex}
-.box{background:var(--card);color:var(--ink);border-radius:20px;padding:clamp(16px,3vw,28px);width:min(760px,100%);max-height:94dvh;overflow:auto}
+.box{position:relative;background:var(--card);color:var(--ink);border-radius:20px;padding:clamp(16px,3vw,28px);width:min(760px,100%);max-height:94dvh;overflow:auto}
+.xbtn{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font:900 26px/1 "Baloo 2",sans-serif;cursor:pointer;display:grid;place-items:center;padding:0;z-index:1}
+.xbtn:hover{background:var(--line)}
 .box h2{margin:0 0 6px;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1}
 .box h3{margin:18px 0 6px;font-size:18px;font-weight:900}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}
@@ -149,6 +155,7 @@ tr.top1 td{background:color-mix(in srgb,var(--y) 35%,transparent)}
 
 <div class="modal" id="mSet" role="dialog" aria-modal="true" aria-labelledby="tSet">
   <div class="box">
+    <button class="xbtn" id="bX" type="button" aria-label="關閉設定">×</button>
     <h2 id="tSet">比賽設定</h2>
     <div id="form"></div>
     <div class="savep" id="saveP" hidden></div>
@@ -267,12 +274,12 @@ let sides=[],game=null;
 function build(){
   arena.dataset.k=PK();
   arena.innerHTML=Array.from({length:PK()},(_,i)=>`<section class="side" data-i="${i}" style="--c:${COLORS[i]}" aria-label="${esc(nm(i))}"><div class="in">
-    <div class="info"><div class="top"><b class="tn"></b><span class="sc">0</span></div>
+    <div class="info"><div class="top"><b class="tn"></b><span class="tr"><span class="rk"></span><span class="sc">0</span></span></div>
     <div class="bar"><i></i></div><div class="meta"><span class="pg"></span><span class="tm"></span></div>
     <div class="q">? × ?</div><div class="ans"></div></div>
     <div class="pad">${(KEYS[cfg.pad]||KEYS.phone).map(v=>`<button type="button" data-v="${v}"${typeof v==='string'?' class="sm"':''} aria-label="${v==='⌫'?'刪除':v}">${v}</button>`).join('')}</div>
   </div><div class="x" aria-hidden="true">${XSVG}</div></section>`).join('')+(PK()===5?'<div class="filler">加油！<br>算得又快又對</div>':'');
-  sides=[...arena.querySelectorAll('.side')].map((el,i)=>({i,el,tn:el.querySelector('.tn'),sc:el.querySelector('.sc'),bar:el.querySelector('.bar'),bi:el.querySelector('.bar i'),pg:el.querySelector('.pg'),tm:el.querySelector('.tm'),q:el.querySelector('.q'),ans:el.querySelector('.ans'),x:el.querySelector('.x')}));
+  sides=[...arena.querySelectorAll('.side')].map((el,i)=>({i,el,rk:el.querySelector('.rk'),tn:el.querySelector('.tn'),sc:el.querySelector('.sc'),bar:el.querySelector('.bar'),bi:el.querySelector('.bar i'),pg:el.querySelector('.pg'),tm:el.querySelector('.tm'),q:el.querySelector('.q'),ans:el.querySelector('.ans'),x:el.querySelector('.x')}));
   sides.forEach(s=>{s.tn.innerHTML=`<span class="tico">${animal(icoOf(s.i),'100%')}</span><span class="tnm">${esc(nm(s.i))}</span>`;s.pg.textContent='等老師開始'});
 }
 /* 防止小朋友長按或誤觸時跳出右鍵選單（輸入框除外，保留貼上功能） */
@@ -445,7 +452,20 @@ function finish(w){
   setTimeout(endGame,1400);
 }
 
+/* 即時名次：依目前成績排序（race 模式先完成者優先），同分同名次 */
+function updRank(){
+  if(!game||!game.on||sides.length<2)return;
+  const key=s=>game.mode==='race'?[s.fin==null?1:0,s.fin??0,-s.pts,-s.c]:[-s.pts,-s.c];
+  const cmp=(a,b)=>{const x=key(a),y=key(b);for(let i=0;i<x.length;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0};
+  sides.forEach(s=>{
+    const r=1+sides.filter(o=>cmp(o,s)<0).length;
+    const txt=`第${r}名`;
+    if(s.rk.textContent!==txt){s.rk.textContent=txt}
+    s.rk.classList.toggle('r1',r===1);
+  });
+}
 function tick(){
+  updRank();
   if(game&&game.on&&!game.paused&&!game.over){
     const now=performance.now(),ck=$('#clock');
     if(game.mode==='time'){const left=Math.max(0,game.end-now);ck.textContent=fmt(left);ck.classList.toggle('warn',left<10000);if(left<=0){game.over=true;sides.forEach(s=>{s.st='done';s.el.classList.remove('relay')});endGame();requestAnimationFrame(tick);return}}
@@ -771,6 +791,7 @@ $('#saveP').addEventListener('click',e=>{
 
 $('#bSet').addEventListener('click',openSettings);
 $('#bClose').addEventListener('click',()=>{save();build();afterGame();closeM()});
+$('#bX').addEventListener('click',()=>$('#bClose').click());
 $('#bStart').addEventListener('click',()=>{
   if(!cfg.tables.length){$('#err').textContent='至少要選一個乘法表喔！';return}
   if(cfg.type==='indiv'){
