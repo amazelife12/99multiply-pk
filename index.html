@@ -651,11 +651,15 @@ function openSettings(){drawForm();$('#saveP').hidden=true;$('#err').textContent
 
 const form=$('#form');
 let pickFor=null;
+/* 所有數字設定都限制在合理範圍內，避免出現負數或超出範圍的值 */
+const NUMLIM={classN:[2,60],ppl:[1,40],n:[1,99],legSec:[5,300],sec:[2,99],tries:[1,9],relay:[1,30],ptsOk:[0,99],ptsBad:[0,99],r1:[0,99],r2:[0,99],r3:[0,99]};
+function clampNums(){for(const k in NUMLIM){const [lo,hi]=NUMLIM[k];const v=Math.round(+cfg[k]);cfg[k]=Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):lo}}
 function drawForm(msg=''){
+  clampNums();
   derive();cfg.legs=cfg.ppl;
   const chip=(k,v,label)=>`<button type="button" class="chip${cfg[k]===v?' on':''}" data-k="${k}" data-v="${v}">${label}</button>`;
   const timeRow=()=>`<div class="row">${[1,2,3,5].map(v=>chip('dur',v,v+' 分鐘')).join('')}<label class="numf">自訂<input type="number" inputmode="numeric" id="durM" min="0" max="30" value="${Math.floor(cfg.dur)}">分</label><label class="numf"><input type="number" inputmode="numeric" id="durS" min="0" max="59" step="5" value="${Math.round((cfg.dur%1)*60)}">秒</label></div>`;
-  const num=(k,min,max,unit,pre='')=>`<label class="numf">${pre}<input type="number" inputmode="numeric" data-n="${k}" data-min="${min}" data-max="${max}" value="${cfg[k]}">${unit}</label>`;
+  const num=(k,min,max,unit,pre='')=>`<label class="numf">${pre}<input type="number" inputmode="numeric" min="${min}" max="${max}" data-n="${k}" data-min="${min}" data-max="${max}" value="${cfg[k]}">${unit}</label>`;
   const WRONG=()=>`<h3>答錯時</h3>
 
   <div class="row">${chip('tries',3,'最多答 3 次')}${chip('tries',2,'最多答 2 次')}${chip('tries',1,'只能答 1 次')}${chip('tries',0,'不限次數')}</div>
@@ -767,7 +771,8 @@ form.addEventListener('change',e=>{
   if(t.dataset.n){const k=t.dataset.n,v=Math.round(+t.value);if(!Number.isFinite(v)||t.value===''){drawForm();return}
     const oldP=cfg.ppl;cfg[k]=Math.min(+t.dataset.max,Math.max(+t.dataset.min,v));if(k==='ppl')syncLegs(oldP);if(RULES.includes(k))cfg.preset=null;drawForm()}
 });
-form.addEventListener('input',e=>{if(e.target.dataset.name!=null){cfg.names[+e.target.dataset.name]=e.target.value;if(!game){const s=sides[+e.target.dataset.name];if(s)s.tn.querySelector('.tnm').textContent=nm(s.i)}}});
+form.addEventListener('input',e=>{
+  if(e.target.dataset.name!=null){cfg.names[+e.target.dataset.name]=e.target.value;if(!game){const s=sides[+e.target.dataset.name];if(s)s.tn.querySelector('.tnm').textContent=nm(s.i)}}});
 
 /* 儲存到記憶格 */
 function drawSave(msg=''){
