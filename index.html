@@ -52,7 +52,8 @@ main .filler{display:none}
 }
 .side{position:relative;container-type:size;background:var(--c);color:#fff;border-radius:14px;overflow:hidden;min-height:0}
 .in{height:100%;display:flex;flex-direction:column;gap:calc(var(--u)*1.4);padding:calc(var(--u)*2.4);--u:min(1.3cqw,.62cqh)}
-@container (orientation:landscape){.in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:calc(var(--u)*3);--u:min(.55cqw,1.05cqh)}}
+/* 只有很矮的區塊（手機橫放）才用左右排；電視上較寬的區塊仍是題目在上、數字鍵在下 */
+@container (orientation:landscape) and (max-height:420px){.in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:calc(var(--u)*3);--u:min(.55cqw,1.05cqh)}}
 .info{flex:none;display:flex;flex-direction:column;justify-content:center;min-height:0;gap:calc(var(--u)*1.4)}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .tn{font-weight:900;font-size:max(14px,calc(var(--u)*6.5));line-height:1.1;overflow:hidden;white-space:nowrap;display:flex;align-items:center;gap:.25em}
