@@ -15,6 +15,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offs
 .btn{font-weight:900;border:0;border-radius:12px;padding:8px 16px;min-height:44px;background:var(--dk);color:#fff;cursor:pointer}
 .btn.lt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px currentColor}
 .btn.go{background:var(--red)}
+.btn.sky{background:#8fd3fe;color:#0b3a66}
 .btn[hidden]{display:none}.btn:disabled{opacity:.4}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -164,7 +165,7 @@ tr.top1 td{background:color-mix(in srgb,var(--y) 35%,transparent)}
     <div id="hwOut"></div>
     <p class="err" id="err"></p>
     <div class="acts">
-      <button class="btn go" id="bClose">設定完成</button>
+      <button class="btn sky" id="bClose">設定完成</button>
       <button class="btn lt" id="bSave">另存為常用設定</button>
       <button class="btn go" id="hwLink" hidden>產生作業連結（給家長）</button>
     </div>
