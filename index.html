@@ -33,7 +33,8 @@ header .btn.lt{color:var(--dk)}
   <button class="btn" id="bPause" hidden>暫停</button>
   <button class="btn lt" id="bStop" hidden>結束本場</button>
   <button class="btn lt" id="bScore" hidden>總成績</button>
-  <button class="btn" id="bSet">設定／開始</button>
+  <button class="btn" id="bSet">設定</button>
+  <button class="btn go" id="bGo">開始</button>
 </header>
 
 <style>
@@ -163,7 +164,6 @@ tr.top1 td{background:color-mix(in srgb,var(--y) 35%,transparent)}
     <div class="acts">
       <button class="btn lt" id="bClose">關閉</button>
       <button class="btn lt" id="bSave">儲存設定</button>
-      <button class="btn go" id="bStart">開始比賽！</button>
     </div>
   </div>
 </div>
@@ -347,7 +347,7 @@ function startGame(){
   }
   sides.forEach(s=>{Object.assign(s,{name:nm(s.i),qs:deck?fromDeck(len,deck):makeQs(len),idx:0,pts:0,c:0,w:0,miss:0,inp:'',st:'wait',done:false,fin:null,leg:1,ld:0});s.el.classList.remove('relay');s.pg.textContent=ruleText();s.bar.style.visibility=(effSec()||RT())?'':'hidden'});
   const ck=$('#clock');ck.hidden=false;ck.className='clock';ck.textContent=game.mode==='time'?fmt(cfg.dur*60000):'0:00';
-  $('#bPause').hidden=false;$('#bStop').hidden=false;$('#bSet').disabled=true;$('#bScore').hidden=true;
+  $('#bPause').hidden=false;$('#bStop').hidden=false;$('#bSet').disabled=true;$('#bGo').disabled=true;$('#bScore').hidden=true;
   const cd=$('#cd');cd.className='cd open';let n=5;
   const step=()=>{if(!game)return;
     if(n>0){cd.textContent=n;snd('tick');n--;setTimeout(step,1000)}
@@ -512,7 +512,7 @@ function confirm2(btn,label,fn){
 }
 $('#bStop').addEventListener('click',e=>confirm2(e.currentTarget,'再按一次確定',()=>{if(!game)return;if(game.paused)pause();if(game.on){game.over=true;endGame()}else{game=null;afterGame();build()}}));
 
-function afterGame(){$('#clock').hidden=true;$('#bPause').hidden=true;$('#bPause').textContent='暫停';$('#bStop').hidden=true;$('#bSet').disabled=false;$('#bScore').hidden=!(cfg.series||inTour());$('#cd').className='cd'}
+function afterGame(){$('#clock').hidden=true;$('#bPause').hidden=true;$('#bPause').textContent='暫停';$('#bStop').hidden=true;$('#bSet').disabled=false;$('#bGo').disabled=false;$('#bScore').hidden=!(cfg.series||inTour());$('#cd').className='cd'}
 
 /* ---------- 結算 ---------- */
 function endGame(){
@@ -792,7 +792,7 @@ $('#saveP').addEventListener('click',e=>{
 $('#bSet').addEventListener('click',openSettings);
 $('#bClose').addEventListener('click',()=>{save();build();afterGame();closeM()});
 $('#bX').addEventListener('click',()=>$('#bClose').click());
-$('#bStart').addEventListener('click',()=>{
+function startMatch(){
   if(!cfg.tables.length){$('#err').textContent='至少要選一個乘法表喔！';return}
   if(cfg.type==='indiv'){
     const L=rosterList();if(L.length<2){$('#err').textContent='至少要有 2 位選手。';return}
@@ -805,7 +805,8 @@ $('#bStart').addEventListener('click',()=>{
   const ns=Array.from({length:cfg.k},(_,i)=>nm(i));
   if(new Set(ns).size<ns.length){$('#err').textContent='組別名稱不能重複。';return}
   save();closeM();startGame();
-});
+}
+$('#bGo').addEventListener('click',startMatch);
 
 build();afterGame();
 openSettings();
