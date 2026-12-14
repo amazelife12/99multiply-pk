@@ -164,7 +164,7 @@ tr.top1 td{background:color-mix(in srgb,var(--y) 35%,transparent)}
     <p class="err" id="err"></p>
     <div class="acts">
       <button class="btn lt" id="bClose">設定完成</button>
-      <button class="btn lt" id="bSave">儲存為常用設定</button>
+      <button class="btn lt" id="bSave">另存為常用設定</button>
     </div>
   </div>
 </div>
@@ -220,6 +220,9 @@ try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){const dc=d.cfg||
 const legacy=r=>{migrate(r);if(r&&r.relayOn==='any')r.relayOn='tries';if(r&&r.relayOn==='ok')r.relayOn='until';if(r&&r.ppl==null&&r.legs&&(r.end==='relay'||(!r.v&&r.relay>0)))r.ppl=r.legs;if(r&&!r.v&&r.relay>0&&r.legs>0)r.end='relay';if(r&&!r.legs)r.legs=6;if(r&&!r.relay)r.relay=3};
 legacy(cfg);if(cfg.preset==='搶快賽')cfg.preset='分組賽';cfg.v=2;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cfg,slots,series,tour}))}catch(e){}};
+let hwMsg='';
+{const HW=new URLSearchParams(location.search).get('hw');
+ if(HW){try{const o=JSON.parse(decodeURIComponent(escape(atob(HW))));legacy(o);for(const k in o)if(RULES.includes(k)||k==='pad')cfg[k]=o[k];cfg.type='practice';cfg.win='score';cfg.preset=null;cfg.pWho='';save();hwMsg='老師設定的作業已套用。請輸入名字，再按「開始」。'}catch(e){}}}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=ms=>{const t=Math.ceil(ms/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
 const nm=i=>{if(cfg.type==='practice')return '練習';if(cfg.type==='indiv'&&tour&&heat&&heat[i]!=null&&tour.players[heat[i]])return pLabel(tour.players[heat[i]]);const v=(cfg.names[i]||'').trim();return cfg.type==='indiv'&&(!v||v===`第${i+1}組`)?`選手${i+1}`:(v||`第${i+1}組`)};
@@ -460,7 +463,7 @@ function updRank(){
   const cmp=(a,b)=>{const x=key(a),y=key(b);for(let i=0;i<x.length;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0};
   sides.forEach(s=>{
     const r=1+sides.filter(o=>cmp(o,s)<0).length;
-    const txt=`第${r}名`;
+    const txt=(r===1&&cfg.type!=='practice'?'👑 ':'')+`第${r}名`;
     if(s.rk.textContent!==txt){s.rk.textContent=txt}
     s.rk.classList.toggle('r1',r===1);
   });
@@ -522,7 +525,7 @@ const phLoad=()=>{try{const a=JSON.parse(localStorage.getItem(PH_KEY)||'[]');ret
 const phSave=a=>{try{localStorage.setItem(PH_KEY,JSON.stringify(a.slice(-200)))}catch(e){}};
 const phSetting=()=>(cfg.limit==='time'?`限時 ${fmt(cfg.dur*60000)}`:`${cfg.n} 題`)+'・乘法 '+cfg.tables.join('、')+(cfg.from===2?'（從 ×2 起）':'');
 const phRecord=s=>{const a=phLoad();const tried=s.idx,acc=tried?Math.round(s.c/tried*100):0;
-  a.push({t:Date.now(),who:cfg.pWho||'',set:phSetting(),c:s.c,tried,acc,pts:s.pts});phSave(a);return a};
+  a.push({t:Date.now(),who:cfg.pWho||'',set:phSetting(),c:s.c,tried,acc,pts:s.pts,w:s.w,miss:s.miss,ok:cfg.ptsOk,bad:cfg.ptsBad,sec:effSec()||0,mode:cfg.limit==='time'?'限時':'題數'});phSave(a);return a};
 const phTable=a=>{
   if(!a.length)return '<p class="sub">還沒有練習紀錄。練習結束後會自動記下來。</p>';
   const shown=a.filter(r=>!cfg.pWho||(r.who||'')===cfg.pWho);
@@ -537,9 +540,9 @@ const phTable=a=>{
     const prev=shown.slice(0,i).reverse().find(x=>x.set===r.set&&x.who===r.who);
     const prog=prev?(r.acc>prev.acc?'▲ 進步':r.acc<prev.acc?'▼ 退步':'＝ 持平'):'—';
     const when=new Date(r.t).toLocaleString('zh-TW',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-    return `<tr><td data-l="時間">${when}</td><td data-l="練習者">${esc(r.who||'—')}</td><td data-l="設定">${esc(r.set)}</td><td data-l="答對">${r.c} / ${r.tried}</td><td data-l="正確率">${r.acc}%</td><td data-l="分數">${r.pts}</td><td data-l="和上次同設定比">${prog}</td></tr>`;
+    return `<tr><td data-l="時間">${when}</td><td data-l="練習者">${esc(r.who||'—')}</td><td data-l="設定">${esc(r.set)}</td><td data-l="答對">${r.c} / ${r.tried}</td><td data-l="正確率">${r.acc}%</td><td data-l="比賽方式">${r.mode||'—'}</td><td data-l="計分">${r.ok!=null?`答對+${r.ok}・答錯−${r.bad}`:'—'}</td><td data-l="每題秒數">${r.sec!=null?(r.sec?`${r.sec} 秒`:'不限時'):'—'}</td><td data-l="答錯次數">${r.w!=null?r.w:'—'}</td><td data-l="逾時">${r.miss!=null?r.miss:'—'}</td><td data-l="分數">${r.pts}</td><td data-l="和上次同設定比">${prog}</td></tr>`;
   }).reverse().join('');
-  return `${summary}${chart}<table class="stack"><thead><tr><th>時間</th><th>練習者</th><th>設定</th><th>答對</th><th>正確率</th><th>分數</th><th>和上次同設定比</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `${summary}${chart}<table class="stack"><thead><tr><th>時間</th><th>練習者</th><th>設定</th><th>答對</th><th>正確率</th><th>比賽方式</th><th>計分</th><th>每題秒數</th><th>答錯次數</th><th>逾時</th><th>分數</th><th>和上次同設定比</th></tr></thead><tbody>${rows}</tbody></table>`;
 };
 function showPH(){
   $('#tRes').textContent='練習紀錄';$('#resBody').innerHTML=phTable(phLoad());
@@ -548,6 +551,15 @@ function showPH(){
 }
 $('#resSeries').addEventListener('click',e=>{const b=e.target.closest('#pClear');if(!b)return;confirm2(b,'確定清除全部紀錄？再按一次',()=>{phSave([]);showPH()})});
 
+/* 作業連結：老師把練習設定編進網址，家長打開後自動套用 */
+function makeHW(){
+  const o={};for(const k of [...RULES,'pad'])o[k]=cfg[k];
+  const enc=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
+  const url=location.href.split('?')[0].split('#')[0]+'?hw='+enc;
+  $('#hwOut').innerHTML=`<p class="sumline">已產生作業連結（已嘗試複製）。把它傳給家長，家長打開後設定會自動套用，填好名字就能開始練習。</p><textarea id="hwText" readonly rows="3" style="width:100%">${url}</textarea>`;
+  try{navigator.clipboard&&navigator.clipboard.writeText(url).catch(()=>{})}catch(e){}
+  $('#hwText').focus();$('#hwText').select();
+}
 function endGame(){
   if(!game||!game.on)return;
   game.on=false;afterGame();
@@ -563,7 +575,7 @@ function endGame(){
   const winners=rank.filter(s=>s.place===1&&scored(s));
   const banner=cfg.type==='practice'?'練習完成！':!winners.length?'這場大家都要再加油！':winners.length===1?`${esc(winners[0].name)} 獲勝！`:`${winners.map(s=>esc(s.name)).join('、')} 並列第一！`;
   const hasBonus=bon.some(Boolean),showFin=mode!=='time';
-  $('#resBody').innerHTML=`<p class="cap">${esc(ruleText())}</p><p class="banner">${banner}</p><table class="stack"><thead><tr><th>名次</th><th>組別</th><th>答對</th><th>答錯</th><th>時間到</th>${showFin?'<th>完成時間</th>':''}<th>本場得分</th></tr></thead><tbody>${rank.map(s=>`<tr${winners.includes(s)?' class="top1"':''}><td>${s.place}</td><td><span class="rname">${animal(icoOf(s.i),28)}${esc(s.name)}</span></td><td>${s.c}</td><td>${s.w}</td><td>${s.miss}</td>${showFin?`<td>${s.fin==null?(mode==='legs'?`跑完 ${s.ld} 棒`:'未完成'):fmt(s.fin)}</td>`:''}<td><b>${s.total}</b>${hasBonus&&s.bonus?` <small>（含名次加分 ${s.bonus}）</small>`:''}</td></tr>`).join('')}</tbody></table>`;
+  $('#resBody').innerHTML=`<p class="cap">${esc(ruleText())}</p><p class="banner">${banner}</p><table class="stack"><thead><tr><th>名次</th><th>組別</th><th>答對</th><th>答錯</th><th>時間到</th>${showFin?'<th>完成時間</th>':''}<th>本場得分</th></tr></thead><tbody>${rank.map(s=>`<tr${winners.includes(s)?' class="top1"':''}><td>${s.place}</td><td><span class="rname">${animal(icoOf(s.i),28)}${winners.includes(s)&&cfg.type!=='practice'?'👑 ':''}${esc(s.name)}</span></td><td>${s.c}</td><td>${s.w}</td><td>${s.miss}</td>${showFin?`<td>${s.fin==null?(mode==='legs'?`跑完 ${s.ld} 棒`:'未完成'):fmt(s.fin)}</td>`:''}<td><b>${s.total}</b>${hasBonus&&s.bonus?` <small>（含名次加分 ${s.bonus}）</small>`:''}</td></tr>`).join('')}</tbody></table>`;
   if(game.tour){
     recordTour(rank);
     $('#tRes').textContent=game.tour==='final'?'決賽結果':`第 ${tour.lastHeat+1} / ${tour.heats.length} 輪結果`;
@@ -694,6 +706,7 @@ let pickFor=null;
 const NUMLIM={cdSec:[1,30],classN:[2,60],ppl:[1,40],n:[1,99],legSec:[5,300],sec:[2,99],tries:[1,9],relay:[1,30],ptsOk:[0,99],ptsBad:[0,99],r1:[0,99],r2:[0,99],r3:[0,99]};
 function clampNums(){for(const k in NUMLIM){const [lo,hi]=NUMLIM[k];const v=Math.round(+cfg[k]);cfg[k]=Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):lo}}
 function drawForm(msg=''){
+  msg=msg||hwMsg;
   clampNums();
   derive();cfg.legs=cfg.ppl;
   const chip=(k,v,label)=>`<button type="button" class="chip${cfg[k]===v?' on':''}" data-k="${k}" data-v="${v}">${label}</button>`;
@@ -712,9 +725,9 @@ function drawForm(msg=''){
   const tabNote=cfg.tables.length?`題目從 ${cfg.tables.join('、')} 的乘法表（× ${cfg.from} 到 × 9）隨機出。${cfg.qmode==='same'?(IND?'每位選手（包含不同輪）拿到同一套題目，只是順序不同，難度一樣。':'每一組拿到同一套題目，只是順序不同，難度一樣。'):'每一組各自隨機出題，題目內容會不一樣。'}`:'請至少選一個乘法表。';
   form.innerHTML=`
   <h3>賽制</h3>
-  <div class="row">${chip('type','indiv','個人賽')}${chip('type','solo','分組賽')}${chip('type','relay','接力賽')}${chip('type','practice','個人練習')}</div>
+  <div class="row">${chip('type','indiv','個人賽')}${chip('type','solo','分組賽')}${chip('type','relay','接力賽')}${chip('type','practice','個人練習')}${PR?`<label class="numf">練習者 <input id="pWho" maxlength="10" placeholder="寫名字" value="${esc(cfg.pWho||'')}"></label>`:''}</div>
   <p class="sub">${cfg.type==='indiv'?'每一區是一位選手，選手之間直接比。':cfg.type==='solo'?'每組每輪派一位小朋友上場，輪完全部人再結算總成績。':cfg.type==='practice'?'一位小朋友自己練習，可以設定題數或時間，並依設定計分。':'每組全員排成一列，輪流上場接力。'}</p>
-  ${PR?`<div class="row"><b>練習者</b><input id="pWho" maxlength="10" placeholder="寫名字，方便分開紀錄" value="${esc(cfg.pWho||'')}"></div>`:''}
+  ${PR?`<div class="row"><button type="button" class="btn lt" id="hwLink">產生作業連結（給家長）</button></div><div id="hwOut"></div>`:''}
   ${slots.some(Boolean)?`<div class="row"><b>我的設定</b>${slots.map((x,i)=>x?`<span class="pre"><button type="button" class="chip${cfg.preset==='slot'+i?' on':''}" data-p="s${i}">${i+1}. ${esc(x.name)}</button><button type="button" class="del" data-del="${i}" aria-label="刪除第 ${i+1} 格">×</button></span>`:'').join('')}</div>`:''}
 
   ${msg?`<p class="sumline">${msg}</p>`:''}
@@ -786,6 +799,7 @@ const SECC={'賽制':'#f2b200','選手':'#2d6fe0','分組':'#2d6fe0','比賽方�
 const parseLike=(k,v)=>typeof cfg[k]==='number'?+v:typeof cfg[k]==='boolean'?v==='true':v;
 form.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
+  if(t.id==='hwLink'){makeHW();return}
   if(t.dataset.ico!=null){const i=+t.dataset.ico;pickFor=pickFor===i?null:i;drawForm();return}
   if(t.dataset.pick){cfg.icons=cfg.icons||[];for(let j=0;j<6;j++)if(!cfg.icons[j])cfg.icons[j]=icoOf(j);cfg.icons[pickFor]=t.dataset.pick;pickFor=null;if(!game)build();drawForm();return}
   if(t.dataset.p){const id=t.dataset.p,slot=id[0]==='s',p=slot?slots[+id.slice(1)]:BUILTIN[+id.slice(1)];if(!p)return;
