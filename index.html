@@ -528,7 +528,7 @@ function endGame(){
   const bon=SC().r;
   rank.forEach(s=>{s.bonus=scored(s)?(bon[s.place-1]||0):0;s.total=s.pts+s.bonus});
   const winners=rank.filter(s=>s.place===1&&scored(s));
-  const banner=!winners.length?'這場大家都要再加油！':winners.length===1?`${esc(winners[0].name)} 獲勝！`:`${winners.map(s=>esc(s.name)).join('、')} 並列第一！`;
+  const banner=cfg.type==='practice'?'練習完成！':!winners.length?'這場大家都要再加油！':winners.length===1?`${esc(winners[0].name)} 獲勝！`:`${winners.map(s=>esc(s.name)).join('、')} 並列第一！`;
   const hasBonus=bon.some(Boolean),showFin=mode!=='time';
   $('#resBody').innerHTML=`<p class="cap">${esc(ruleText())}</p><p class="banner">${banner}</p><table class="stack"><thead><tr><th>名次</th><th>組別</th><th>答對</th><th>答錯</th><th>時間到</th>${showFin?'<th>完成時間</th>':''}<th>本場得分</th></tr></thead><tbody>${rank.map(s=>`<tr${winners.includes(s)?' class="top1"':''}><td>${s.place}</td><td><span class="rname">${animal(icoOf(s.i),28)}${esc(s.name)}</span></td><td>${s.c}</td><td>${s.w}</td><td>${s.miss}</td>${showFin?`<td>${s.fin==null?(mode==='legs'?`跑完 ${s.ld} 棒`:'未完成'):fmt(s.fin)}</td>`:''}<td><b>${s.total}</b>${hasBonus&&s.bonus?` <small>（含名次加分 ${s.bonus}）</small>`:''}</td></tr>`).join('')}</tbody></table>`;
   if(game.tour){
