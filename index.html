@@ -161,10 +161,12 @@ tr.top1 td{background:color-mix(in srgb,var(--y) 35%,transparent)}
     <h2 id="tSet">比賽設定</h2>
     <div id="form"></div>
     <div class="savep" id="saveP" hidden></div>
+    <div id="hwOut"></div>
     <p class="err" id="err"></p>
     <div class="acts">
       <button class="btn lt" id="bClose">設定完成</button>
       <button class="btn lt" id="bSave">另存為常用設定</button>
+      <button class="btn go" id="hwLink" hidden>產生作業連結（給家長）</button>
     </div>
   </div>
 </div>
@@ -708,6 +710,7 @@ function clampNums(){for(const k in NUMLIM){const [lo,hi]=NUMLIM[k];const v=Math
 function drawForm(msg=''){
   msg=msg||hwMsg;
   clampNums();
+  $('#hwLink').hidden=cfg.type!=='practice';
   derive();cfg.legs=cfg.ppl;
   const chip=(k,v,label)=>`<button type="button" class="chip${cfg[k]===v?' on':''}" data-k="${k}" data-v="${v}">${label}</button>`;
   const timeRow=()=>`<div class="row">${[1,2,3,5].map(v=>chip('dur',v,v+' 分鐘')).join('')}<label class="numf">自訂<input type="number" inputmode="numeric" id="durM" min="0" max="30" value="${Math.floor(cfg.dur)}">分</label><label class="numf"><input type="number" inputmode="numeric" id="durS" min="0" max="59" step="5" value="${Math.round((cfg.dur%1)*60)}">秒</label></div>`;
@@ -727,7 +730,6 @@ function drawForm(msg=''){
   <h3>賽制</h3>
   <div class="row">${chip('type','indiv','個人賽')}${chip('type','solo','分組賽')}${chip('type','relay','接力賽')}${chip('type','practice','個人練習')}${PR?`<label class="numf">練習者 <input id="pWho" maxlength="10" placeholder="寫名字" value="${esc(cfg.pWho||'')}"></label>`:''}</div>
   <p class="sub">${cfg.type==='indiv'?'每一區是一位選手，選手之間直接比。':cfg.type==='solo'?'每組每輪派一位小朋友上場，輪完全部人再結算總成績。':cfg.type==='practice'?'一位小朋友自己練習，可以設定題數或時間，並依設定計分。':'每組全員排成一列，輪流上場接力。'}</p>
-  ${PR?`<div class="row"><button type="button" class="btn lt" id="hwLink">產生作業連結（給家長）</button></div><div id="hwOut"></div>`:''}
   ${slots.some(Boolean)?`<div class="row"><b>我的設定</b>${slots.map((x,i)=>x?`<span class="pre"><button type="button" class="chip${cfg.preset==='slot'+i?' on':''}" data-p="s${i}">${i+1}. ${esc(x.name)}</button><button type="button" class="del" data-del="${i}" aria-label="刪除第 ${i+1} 格">×</button></span>`:'').join('')}</div>`:''}
 
   ${msg?`<p class="sumline">${msg}</p>`:''}
@@ -799,7 +801,6 @@ const SECC={'賽制':'#f2b200','選手':'#2d6fe0','分組':'#2d6fe0','比賽方�
 const parseLike=(k,v)=>typeof cfg[k]==='number'?+v:typeof cfg[k]==='boolean'?v==='true':v;
 form.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.id==='hwLink'){makeHW();return}
   if(t.dataset.ico!=null){const i=+t.dataset.ico;pickFor=pickFor===i?null:i;drawForm();return}
   if(t.dataset.pick){cfg.icons=cfg.icons||[];for(let j=0;j<6;j++)if(!cfg.icons[j])cfg.icons[j]=icoOf(j);cfg.icons[pickFor]=t.dataset.pick;pickFor=null;if(!game)build();drawForm();return}
   if(t.dataset.p){const id=t.dataset.p,slot=id[0]==='s',p=slot?slots[+id.slice(1)]:BUILTIN[+id.slice(1)];if(!p)return;
@@ -853,6 +854,7 @@ $('#saveP').addEventListener('click',e=>{
 $('#bSet').addEventListener('click',openSettings);
 $('#bClose').addEventListener('click',()=>{save();build();afterGame();closeM()});
 $('#bX').addEventListener('click',()=>$('#bClose').click());
+$('#hwLink').addEventListener('click',makeHW);
 function startMatch(){
   if(!cfg.tables.length){$('#err').textContent='至少要選一個乘法表喔！';return}
   if(cfg.type==='indiv'){
