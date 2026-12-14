@@ -684,11 +684,11 @@ function drawForm(msg=''){
   <div class="row"><b>一次上場</b>${[2,3,4,5,6].map(v=>chip('k',v,v+' 位')).join('')}</div>
   <p class="sub">共 ${RL.length} 人，一次最多 ${cfg.k} 位，分 ${HS.length} 輪比：${HS.map(h=>h.length).join('、')} 人。全部比完後產生全班排行，老師可以再決定要不要讓前 ${Math.min(6,cfg.k)} 名比決賽。</p>
   <details${(cfg.roster||'').trim()?' open':''}><summary>貼上全班名單（可不填）</summary><textarea id="roster" rows="6" placeholder="一行一位，例如：&#10;1 王小明&#10;2 李小美">${esc(cfg.roster||'')}</textarea><p class="sub">一行一位，前面可以加座號。沒有名單時，畫面顯示座號。</p></details>
-  ${tour&&tour.stage!=='done'&&tour.sig===tourSig()?`<p class="sumline">這次個人賽比到第 ${Math.min(tour.cur+1,tour.heats.length)} / ${tour.heats.length} 輪，按「開始比賽」會接著比。<button type="button" class="btn lt" id="tReset" style="margin-left:8px">重新開始</button></p>`:''}`:`<h3>分組</h3>
+  ${tour&&tour.stage!=='done'&&tour.sig===tourSig()?`<p class="sumline">這次個人賽比到第 ${Math.min(tour.cur+1,tour.heats.length)} / ${tour.heats.length} 輪，按「開始比賽」會接著比。<button type="button" class="btn lt" id="tReset" style="margin-left:8px">重新開始</button></p>`:''}`:PR?'':`<h3>分組</h3>
   ${PR?'':`  <div class="row"><b>分幾組</b>${[2,3,4,5,6].map(v=>chip('k',v,v+' 組')).join('')}</div>
   <div class="row"><b>每組幾人</b>${[1,2,3,4,5,6].map(v=>chip('ppl',v,v+' 人')).join('')}${num('ppl',1,40,'人','自訂')}</div>
   <p class="sub">共 ${cfg.k} 組、每組 ${cfg.ppl} 人。${cfg.end==='relay'?`接力會依人數排棒次，畫面會顯示輪到第幾號上場。`:cfg.series?`累積多輪時，比 ${cfg.ppl} 輪剛好每人上場一次。`:'選接力或累積多輪時，會依人數安排上場順序。'}各組人數不一樣時，請以人數最多的組為準，人少的組讓一位小朋友多上場一次。</p>`}
-  ${IND?'':`  <div class="row"><b>組名</b><span class="sub">${IND?'可以輸入小朋友的名字':`預設是第 1～${cfg.k} 組，可以直接改名字`}；點動物可以換圖案。</span></div>
+  ${IND||PR?'':`  <div class="row"><b>組名</b><span class="sub">${IND?'可以輸入小朋友的名字':`預設是第 1～${cfg.k} 組，可以直接改名字`}；點動物可以換圖案。</span></div>
   <div class="names">${Array.from({length:cfg.k},(_,i)=>`<div class="gname" style="--c:${COLORS[i]}"><button type="button" class="gico${pickFor===i?' open':''}" data-ico="${i}" aria-label="換第${i+1}組的圖案">${animal(icoOf(i),36)}</button><input data-name="${i}" value="${IND&&(cfg.names[i]||'')===`第${i+1}組`?'':esc(cfg.names[i]||'')}" placeholder="${IND?'選手'+(i+1):'第'+(i+1)+'組'}" aria-label="第${i+1}區名稱" maxlength="12"></div>`).join('')}</div>
   ${pickFor!=null&&pickFor<cfg.k?`<div class="picker"><b>幫「${esc(nm(pickFor))}」選一個圖案</b><div class="pgrid">${ANKEYS.map(k=>`<button type="button" class="pick${icoOf(pickFor)===k?' on':''}" data-pick="${k}">${animal(k,44)}<span>${ANIMALS[k][0]}</span></button>`).join('')}</div></div>`:''}`}`}
 
