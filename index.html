@@ -196,12 +196,12 @@ const COLORS=['#e5483d','#2d6fe0','#14995a','#8a4fd6','#e2740a','#0d8ea3'];
 const SAVEKEYS=()=>[...RULES,'k','names','icons','ppl','classN','roster','pad','v'];
 const RULES=['qmode','type','win','limit','end','n','dur','sec','wrong','tries','relay','relayOn','legSec','legs','untilAll','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
 const BUILTIN=[
-  {name:'分組賽',rules:{type:'solo',win:'speed',end:'race',n:8,sec:8,wrong:'retry',tries:3,relay:0,legs:0,untilAll:false,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
+  {name:'分組賽',rules:{type:'solo',win:'speed',end:'time',dur:2,n:8,sec:8,wrong:'retry',tries:3,relay:0,legs:0,untilAll:false,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
   {name:'限時賽',rules:{type:'solo',win:'score',limit:'time',end:'time',dur:2,sec:8,wrong:'retry',tries:3,relay:0,legs:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
   {name:'計分賽',rules:{type:'solo',win:'score',limit:'count',end:'fixed',n:10,sec:10,wrong:'skip',tries:1,relay:0,legs:0,ptsOk:10,ptsBad:0,r1:5,r2:3,r3:1}},
   {name:'接力賽',rules:{type:'relay',win:'speed',n:10,sec:10,wrong:'retry',tries:2,relay:3,relayOn:'tries',untilAll:true,end:'relay',v:2,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}}
 ];
-const cfg={qmode:'same',type:'solo',win:'speed',limit:'count',k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'race',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'tries',legSec:20,legs:5,untilAll:false,pad:'phone',ppl:5,classN:29,roster:'',icons:['bunny','cat','bear','panda','chick','frog'],tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'分組賽'};
+const cfg={qmode:'same',type:'solo',win:'speed',limit:'time',k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'time',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'tries',legSec:20,legs:5,untilAll:false,pad:'phone',ppl:5,classN:29,roster:'',icons:['bunny','cat','bear','panda','chick','frog'],tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'分組賽'};
 const NSLOT=6;
 let tour=null,heat=null;
 let slots=Array(NSLOT).fill(null),series={rounds:0,tot:{}},lastAdd=null;
@@ -313,7 +313,7 @@ function derive(){
   if(cfg.type==='relay'){cfg.end='relay';
     if(cfg.win==='speed'&&cfg.relayOn==='time')cfg.relayOn='tries';
     if(cfg.win==='score'&&cfg.relayOn==='until')cfg.relayOn='tries';}
-  else cfg.end=cfg.win==='speed'?'race':(cfg.limit==='time'?'time':'fixed');
+  else{if(cfg.win==='speed')cfg.limit='time';cfg.end=cfg.limit==='time'?'time':'fixed'}
 }
 const legsMode=()=>cfg.end==='relay';
 const RT=()=>legsMode()&&cfg.relayOn==='time';
@@ -321,7 +321,7 @@ const effSec=()=>legsMode()?(cfg.relayOn==='tries'?cfg.sec:0):cfg.sec;
 const effTries=()=>legsMode()?(cfg.relayOn==='tries'?Math.max(1,cfg.tries||1):Infinity):(cfg.wrong==='skip'?1:(cfg.tries||Infinity));
 const byTime=()=>cfg.win==='speed';
 const SC=()=>byTime()?{ok:1,bad:0,r:[0,0,0]}:{ok:cfg.ptsOk,bad:cfg.ptsBad,r:[cfg.r1,cfg.r2,cfg.r3]};
-const ruleText=()=>RT()?`接力 ${cfg.legs} 棒，每人 ${cfg.legSec} 秒，總分高的組獲勝`:legsMode()&&cfg.win==='score'?`接力 ${cfg.legs} 棒，總分高的組獲勝`:legsMode()?`接力 ${cfg.legs} 棒，最快跑完的組獲勝`:cfg.end==='race'?`先答對 ${cfg.n} 題的組獲勝`:cfg.end==='fixed'?`每組 ${cfg.n} 題，比分數`:`限時 ${fmt(cfg.dur*60000)}，比分數`;
+const ruleText=()=>RT()?`接力 ${cfg.legs} 棒，每人 ${cfg.legSec} 秒，總分高的組獲勝`:legsMode()&&cfg.win==='score'?`接力 ${cfg.legs} 棒，總分高的組獲勝`:legsMode()?`接力 ${cfg.legs} 棒，最快跑完的組獲勝`:cfg.end==='race'?`先答對 ${cfg.n} 題的組獲勝`:cfg.end==='fixed'?`每組 ${cfg.n} 題，比分數`:`限時 ${fmt(cfg.dur*60000)}，${byTime()?'答對最多題獲勝':'比分數'}`;
 const who=s=>((s.leg-1)%Math.max(1,cfg.ppl))+1;
 const progress=s=>game.mode==='legs'?`第 ${s.leg} / ${cfg.legs} 棒・${who(s)} 號・對 ${s.c}`:(game.mode==='race'?`答對 ${s.c} / ${cfg.n}`:game.mode==='fixed'?`第 ${Math.min(s.idx+1,cfg.n)} / ${cfg.n} 題`:`第 ${s.idx+1} 題`);
 
@@ -631,6 +631,7 @@ let pickFor=null;
 function drawForm(msg=''){
   derive();cfg.legs=cfg.ppl;
   const chip=(k,v,label)=>`<button type="button" class="chip${cfg[k]===v?' on':''}" data-k="${k}" data-v="${v}">${label}</button>`;
+  const timeRow=()=>`<div class="row">${[1,2,3,5].map(v=>chip('dur',v,v+' 分鐘')).join('')}<label class="numf">自訂<input type="number" inputmode="numeric" id="durM" min="0" max="30" value="${Math.floor(cfg.dur)}">分</label><label class="numf"><input type="number" inputmode="numeric" id="durS" min="0" max="59" step="5" value="${Math.round((cfg.dur%1)*60)}">秒</label></div>`;
   const num=(k,min,max,unit,pre='')=>`<label class="numf">${pre}<input type="number" inputmode="numeric" data-n="${k}" data-min="${min}" data-max="${max}" value="${cfg[k]}">${unit}</label>`;
   const WRONG=()=>`<h3>答錯時</h3>
 
@@ -638,7 +639,7 @@ function drawForm(msg=''){
   <p class="sub">${cfg.tries===0?'答錯可以一直重答到時間到。答案只有一兩位數，不限次數容易變成亂猜。':`同一題最多答 ${cfg.tries} 次，次數用完就顯示答案、跳下一題${legsMode()?(cfg.relayOn==='any'?'並換下一棒':'，同一人繼續答'):''}。`}</p>`;
   const P=cfg.ppl,IND=cfg.type==='indiv',RL=IND?rosterList():[],HS=IND?heatSplit(RL.length,cfg.k):[];
   const WHO=IND?'每位選手':'每組派一位小朋友';
-  const GUIDE=cfg.type!=='relay'?(cfg.win==='speed'?`${WHO}上場答到底，最先答對 ${cfg.n} 題的${IND?'選手':'組'}獲勝。`:(cfg.limit==='time'?`${WHO}上場，時間到時分數最高的${IND?'選手':'組'}獲勝。`:`${WHO}各答 ${cfg.n} 題，全部答完後分數最高的${IND?'選手':'組'}獲勝。`))
+  const GUIDE=cfg.type!=='relay'?(cfg.win==='speed'?`${WHO}上場，時間到時答對最多題的${IND?'選手':'組'}獲勝。`:(cfg.limit==='time'?`${WHO}上場，時間到時分數最高的${IND?'選手':'組'}獲勝。`:`${WHO}各答 ${cfg.n} 題，全部答完後分數最高的${IND?'選手':'組'}獲勝。`))
     :(cfg.win==='speed'?`每組 ${P} 人排成一列輪流上場，跑 ${P} 棒，最快跑完的組獲勝。${cfg.relayOn==='until'?'每一棒同一題可以一直重答，答對才換人。':`每一棒答一題，答對、${cfg.tries} 次機會用完或時間到就換人。`}`
     :`每組 ${P} 人排成一列輪流上場，跑 ${P} 棒，全部跑完後總分最高的組獲勝。${cfg.relayOn==='time'?`每人 ${cfg.legSec} 秒，能答幾題就答幾題。`:`每人答一題，有 ${cfg.tries} 次機會。`}`);
   const endDesc={relay:'每組輪流派人上場接力。',race:'每組派一位小朋友上場答到底，最先答對指定題數的組獲勝。時間到或答錯跳過的題目不算。',fixed:'每組答一樣多題，全部答完後比分數；同分時先答完的贏。',time:'時間到全部停止，比分數。'}[cfg.end];
@@ -668,16 +669,16 @@ function drawForm(msg=''){
   <div class="row"><b>怎麼比</b>${chip('win','speed','計時')}${chip('win','score','計分')}</div>
   <p class="sub">${GUIDE}</p>
 
-  ${cfg.type!=='relay'&&cfg.win==='speed'?`<div class="row"><b>要答對</b>${[5,8,10,15,20].map(v=>chip('n',v,v+' 題')).join('')}${num('n',1,99,'題','自訂')}</div>`:''}
+  ${cfg.type!=='relay'&&cfg.win==='speed'?timeRow():''}
   ${cfg.type!=='relay'&&cfg.win==='score'?`<div class="row"><b>比到</b>${chip('limit','count','答完固定題數')}${chip('limit','time','限時')}</div>
-  ${cfg.limit==='time'?`<div class="row">${[1,2,3,5].map(v=>chip('dur',v,v+' 分鐘')).join('')+`<label class="numf">自訂<input type="number" inputmode="numeric" id="durM" min="0" max="30" value="${Math.floor(cfg.dur)}">分</label><label class="numf"><input type="number" inputmode="numeric" id="durS" min="0" max="59" step="5" value="${Math.round((cfg.dur%1)*60)}">秒</label>`}</div>`:`<div class="row"><b>${IND?'每人':'每組'}</b>${[5,8,10,15,20].map(v=>chip('n',v,v+' 題')).join('')}${num('n',1,99,'題','自訂')}</div>`}`:''}
+  ${cfg.limit==='time'?timeRow():`<div class="row"><b>${IND?'每人':'每組'}</b>${[5,8,10,15,20].map(v=>chip('n',v,v+' 題')).join('')}${num('n',1,99,'題','自訂')}</div>`}`:''}
 
   ${cfg.type==='relay'?`<div class="row"><b>換人方式</b>${cfg.win==='speed'?chip('relayOn','tries','每題有幾次機會，用完換下一棒')+chip('relayOn','until','重複作答，直到答對才換下一棒'):chip('relayOn','tries','每人答一題就換人')+chip('relayOn','time','每人固定秒數，時間到換人')}</div>
   ${cfg.relayOn==='tries'?`<div class="row"><b>每題機會</b>${[1,2,3].map(v=>chip('tries',v,v+' 次')).join('')}${num('tries',1,9,'次','自訂')}</div>`:''}
   ${cfg.relayOn==='time'?`<div class="row"><b>每人</b>${[15,20,30,60].map(v=>chip('legSec',v,v+' 秒')).join('')}${num('legSec',5,300,'秒','自訂')}<span>換人</span></div>`:''}
   <div class="row"><b>換人準備</b>${[2,3,5].map(v=>chip('relay',v,v+' 秒')).join('')}${num('relay',1,30,'秒','自訂')}</div>`:''}
 
-  ${cfg.win==='speed'?`<div class="row"><b>${IND?'有一位完成後':'有一組完成後'}</b>${chip('untilAll',false,'立即結束，公布結果')}${chip('untilAll',true,IND?'其他選手繼續，全部完成再排名':'其他組繼續，全部完成再排名')}</div>`:''}
+  ${cfg.win==='speed'&&cfg.type==='relay'?`<div class="row"><b>${IND?'有一位完成後':'有一組完成後'}</b>${chip('untilAll',false,'立即結束，公布結果')}${chip('untilAll',true,IND?'其他選手繼續，全部完成再排名':'其他組繼續，全部完成再排名')}</div>`:''}
 
   ${byTime()?'':`<h3>計分</h3>
   <div class="row">${num('ptsOk',0,99,'分','答對一題 +')}${num('ptsBad',0,99,'分','答錯一次 −')}</div>
