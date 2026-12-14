@@ -44,7 +44,7 @@ main .filler{display:none}
 /* 直向螢幕（手機、直立平板）：改成格子排列 */
 @media (orientation:portrait){
   main{grid-auto-flow:row}
-  main[data-k="2"]{grid-template:repeat(2,minmax(0,1fr))/1fr}
+  main[data-k="2"]{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}
   main[data-k="3"]{grid-template:repeat(3,minmax(0,1fr))/1fr}
   main[data-k="4"]{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
   main[data-k="5"],main[data-k="6"]{grid-template:repeat(3,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
