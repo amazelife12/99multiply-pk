@@ -114,8 +114,6 @@ table.rank tr.me td{background:color-mix(in srgb,var(--gold) 22%,transparent)}
 .tbody{padding:10px 14px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .cl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
 .mainc{flex:1 1 0;min-width:0;display:flex;justify-content:center;position:relative}
-.peek{position:absolute;z-index:4;pointer-events:none;border-radius:50%;background:var(--surface);border:4px solid var(--gold);box-shadow:0 4px 14px rgba(0,0,0,.3);overflow:hidden}
-.peek .clock{width:100%;max-width:none;display:block}
 body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .zones,.pbar,.thead,.prompt{user-select:none;-webkit-user-select:none}
 /* 看時鐘寫答案 */
@@ -499,21 +497,9 @@ const snap = () => cfg.mins.includes('any')?1:5;
 function drawMain(t){
   const id='c'+t.id, q=t.q, host=$('#main-'+t.id);
   if(q.kind==='read'){ host.innerHTML=clockSVG({hr:q.target.hr,mn:q.target.mn,ring:t.ring,handles:false,id,blind:true}); return; }
-  host.innerHTML=clockSVG({hr:t.cur.hr,mn:t.cur.mn,ring:t.ring,handles:!t.locked,id})
-    +(t.locked?'':`<div class="peek" id="pk-${t.id}" hidden>${clockSVG({hr:t.cur.hr,mn:t.cur.mn,id:'pv'+t.id,blind:true})}</div>`);
-  if(!t.locked) attachDrag(id,t.cur,snap(),e=>peekMove(t,e),e=>peekShow(t,true,e),()=>peekShow(t,false));
+  host.innerHTML=clockSVG({hr:t.cur.hr,mn:t.cur.mn,ring:t.ring,handles:!t.locked,id});
+  if(!t.locked) attachDrag(id,t.cur,snap(),()=>{});
 }
-/* 撥針時手指會擋住指針,所以在手指的另一側顯示一個小時鐘,同步顯示指針位置 */
-function peekMove(t,e){
-  setHands('pv'+t.id,t.cur.hr,t.cur.mn);
-  const pk=$('#pk-'+t.id), svg=$('#c'+t.id), host=$('#main-'+t.id); if(!pk||!svg||!e) return;
-  const r=svg.getBoundingClientRect(), h=host.getBoundingClientRect(), sz=Math.round(Math.min(130,r.width*.36));
-  const onLeft=e.clientX>r.left+r.width/2;
-  pk.style.width=sz+'px'; pk.style.height=sz+'px';
-  pk.style.top=(r.top-h.top)+'px';
-  pk.style.left=((onLeft?r.left-h.left:r.right-h.left-sz))+'px';
-}
-function peekShow(t,on,e){ const pk=$('#pk-'+t.id); if(!pk) return; pk.hidden=!on; if(on) peekMove(t,e); }
 /* 看時鐘寫答案:畫面上的數字鍵盤和答案欄 */
 function ansHTML(t){
   const q=t.q, i=t.inp, f=(k)=>`<button class="fld${i.f===k?' on':''}" data-fld="${k}" data-i="${t.id}" aria-label="${k==='h'?'時':'分'}">${i[k]||'&nbsp;'}</button>`;
