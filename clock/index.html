@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>時鐘小旅行</title>
+<meta name="claude:search" content="給國小二年級學生的個人時鐘練習遊戲。直接拖曳時針和分針撥出指定時刻,也有數字鐘、再過一段時間、往前推算等題型,老師可先設定題型、時刻範圍、題數或限時與提示。練習後顯示星星和需要再練習的題目。幾時幾分與經過的時間。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap">
+<style>
+/* Layout: setup page (teacher panels) -> split-screen play (one panel per team, each with its own draggable clock) -> results table -> running totals. */
+:root{
+  --bg:#EAF4EE; --surface:#FFFFFF; --ink:#1E3A31; --muted:#4F6F62; --line:#C9DDD1;
+  --green:#3F8A20; --on-green:#FFFFFF; --hour:#2C74C9; --minute:#D9423A;
+  --peach:#FDE5D2; --sky:#D9EDFB; --ok:#2E7D32; --warn:#A84F0A; --gold:#E8A91B;
+  --t1:#2F8A43; --t2:#C96510; --t3:#7240C8; --t4:#0E7F96; --t5:#C23A73; --t6:#8F6C00; --on-tc:#FFFFFF;
+  --font:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+  --mono:'Share Tech Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101C17; --surface:#182A23; --ink:#E4F1EA; --muted:#9DB8AB; --line:#2B4338;
+  --green:#7CC65A; --on-green:#10240A; --hour:#6AB0FF; --minute:#FF7B72;
+  --peach:#3A2C22; --sky:#1B3446; --ok:#7CD38A; --warn:#F0A268; --gold:#F2BC3C;
+  --t1:#6FCB86; --t2:#F2A15B; --t3:#B596F2; --t4:#5CCBE0; --t5:#F28AB4; --t6:#E2C24A; --on-tc:#10170F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101C17; --surface:#182A23; --ink:#E4F1EA; --muted:#9DB8AB; --line:#2B4338;
+  --green:#7CC65A; --on-green:#10240A; --hour:#6AB0FF; --minute:#FF7B72;
+  --peach:#3A2C22; --sky:#1B3446; --ok:#7CD38A; --warn:#F0A268; --gold:#F2BC3C;
+  --t1:#6FCB86; --t2:#F2A15B; --t3:#B596F2; --t4:#5CCBE0; --t5:#F28AB4; --t6:#E2C24A; --on-tc:#10170F; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.5;
+  padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.shell{max-width:1500px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hour);outline-offset:2px}
+h1,h2{margin:0;text-wrap:balance;line-height:1.25}
+.lcd{font-family:var(--mono);background:var(--sky);color:var(--hour);border:2px solid var(--hour);border-radius:8px;padding:0 .4em;font-size:1.1em;white-space:nowrap}
+.lcd.big{font-size:1.5em;padding:0 .5em}
+.note{color:var(--muted);font-size:15px;margin:0}
+.primary{background:var(--green);color:var(--on-green);border:0;border-radius:14px;padding:12px 28px;font-size:20px;font-weight:900;letter-spacing:.06em}
+.primary:disabled{opacity:.45;cursor:default}
+.ghost{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px 18px;font-weight:700}
+.tog{background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:6px 16px;font-size:16px;font-weight:700}
+.tog[aria-pressed="true"]{background:var(--sky);border-color:var(--hour);color:var(--hour)}
+
+/* setup */
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{font-size:clamp(30px,5.5vw,44px);font-weight:900;letter-spacing:.04em}
+.top p{margin:4px 0 0;color:var(--muted)}
+.banner{background:var(--peach);border:2px solid var(--warn);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.banner span{flex:1;min-width:200px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.sec{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.sec h2{font-size:20px;font-weight:900}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label,.field>.lab{font-weight:700;font-size:16px;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.nums{display:flex;flex-wrap:wrap;gap:10px 18px}
+.num{display:flex;align-items:center;gap:6px}
+.num>span{font-weight:700;font-size:16px}
+.num button{width:38px;height:38px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-weight:900;font-size:18px}
+.num output{min-width:2.4ch;text-align:center;font-family:var(--mono);font-size:26px}
+.actions{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.actions .primary{margin-left:auto}
+
+/* play */
+.pbar{display:flex;align-items:center;gap:12px;margin:0 auto 12px;flex-wrap:wrap;max-width:680px}
+.pbar .grow{flex:1}
+.timer{font-family:var(--mono);font-size:30px;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:0 14px;line-height:1.4}
+.timer.low{color:var(--minute);border-color:var(--minute)}
+.pbar .kind{font-weight:700;color:var(--muted)}
+.dots{display:flex;gap:6px;max-width:680px;margin:0 auto 12px}
+.dots i{flex:1;height:12px;border-radius:6px;background:var(--line)}
+.dots i.now{background:var(--hour)} .dots i.first{background:var(--gold)} .dots i.second{background:var(--ok)} .dots i.miss{background:var(--minute)}
+.team{position:relative;max-width:680px;margin:0 auto;background:var(--surface);border:3px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
+.thead{background:var(--green);color:var(--on-green);display:flex;align-items:center;gap:10px;padding:6px 16px;font-weight:900}
+.thead .tn{flex:1;font-size:20px}
+.thead .tp{font-size:16px;font-weight:700}
+.qbar{height:8px;background:var(--line)} .qbar i{display:block;height:100%;width:100%;background:var(--green);transition:width .25s linear}
+.tbody{padding:10px 14px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.tbody .live{min-height:2em;font-size:19px;font-weight:700;display:flex;gap:8px;align-items:center}
+.cl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.mainc{flex:1 1 0;min-width:0;display:flex;justify-content:center}
+.refc{display:flex;flex-direction:column;align-items:center;width:26%;max-width:130px}
+.refc .cap{font-size:14px;font-weight:700;color:var(--muted)}
+.arrow{font-size:28px;font-weight:900;color:var(--minute)}
+.tbody .prompt{margin:0;text-align:center;font-size:clamp(20px,3.2vw,26px);font-weight:700;line-height:1.55;text-wrap:pretty}
+.tbody .primary{width:100%;max-width:360px}
+.clock{width:100%;max-width:460px;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.refc .clock{max-width:130px}
+.face{fill:var(--surface);stroke:var(--muted);stroke-width:4}
+.tick{stroke:var(--muted);stroke-width:1.6} .tick.big{stroke:var(--ink);stroke-width:3}
+.num-t{fill:var(--ink);font-size:25px;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:var(--font)}
+.rn{fill:var(--muted);font-size:9px;text-anchor:middle;dominant-baseline:central;font-family:var(--font)}
+.rn.five{fill:var(--hour);font-size:12px;font-weight:700}
+.hh{stroke:var(--hour);stroke-width:10;stroke-linecap:round}
+.mh{stroke:var(--minute);stroke-width:6;stroke-linecap:round}
+.cap-c{fill:var(--ink)}
+.handle{fill:transparent;cursor:grab}
+.handle:hover{fill:color-mix(in srgb,var(--hour) 18%,transparent)}
+.flash{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:900;pointer-events:none;text-align:center;padding:12px;z-index:3}
+.flash.show{display:flex;animation:pop .35s ease-out}
+.flash .mark{font-size:clamp(90px,18vw,150px);line-height:1}
+.flash .sub{font-size:24px;background:var(--surface);border-radius:12px;padding:2px 14px}
+.flash.ok{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
+.flash.bad{background:color-mix(in srgb,var(--minute) 22%,transparent);color:var(--minute)}
+@keyframes pop{0%{transform:scale(.94);opacity:.4}60%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.flash.show{animation:none}.qbar i{transition:none}}
+.cd{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 88%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:min(40vw,320px);font-weight:900;font-family:var(--mono);z-index:20}
+.cd small{font-size:24px;font-family:var(--font);color:var(--muted)}
+
+/* results */
+.card{background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:24px 18px;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:680px;margin:0 auto;text-align:center}
+.card h2{font-size:26px;font-weight:900}
+.card .big{font-size:clamp(44px,12vw,72px);font-weight:900;line-height:1.1}
+.card .big small{font-size:.35em;font-weight:700;color:var(--muted)}
+.bigstars{font-size:56px;letter-spacing:4px;color:var(--gold);line-height:1}
+.bigstars .off{color:var(--line)}
+.stats{display:flex;gap:10px 26px;flex-wrap:wrap;justify-content:center;color:var(--muted);font-weight:700}
+.stats b{color:var(--ink);font-size:22px;font-family:var(--mono)}
+.miss{width:100%;text-align:left;background:var(--peach);border-radius:14px;padding:12px 16px}
+.miss h3{margin:0 0 6px;font-size:17px}
+.miss ul{margin:0;padding-left:1.2em;font-size:16px;display:flex;flex-direction:column;gap:4px}
+.miss li b{color:var(--minute)}
+a.ghost{text-decoration:none;color:inherit;display:inline-block}
+.sumul{list-style:none;margin:0;padding:0;width:100%;text-align:left;display:flex;flex-direction:column;gap:6px}
+.sumul li{background:var(--bg);border-radius:12px;padding:8px 14px}
+.sumul b{color:var(--muted);font-size:15px;margin-right:8px}
+.hwtext{width:100%;font:inherit;font-size:14px;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--surface);color:var(--ink)}
+body{margin:0}
+[hidden]{display:none!important}
+.notein{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+</style>
+
+</head><body>
+<div class="shell" id="app"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const rnd = n => Math.floor(Math.random()*n);
+const pick = a => a[rnd(a.length)];
+const pad = n => String(n).padStart(2,'0');
+const h12 = h => h%12===0 ? 12 : h%12;
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- teacher settings ---------- */
+const TYPES=[['set','撥出指定時刻','例:撥出 9 時 3 分'],['digital','數字鐘撥成時鐘','例:數字鐘 9:03'],['after','再過一段時間','撥出結束時間'],['before','往前推算','撥出開始時間']];
+const MINS=[['hour','整點'],['half','半點'],['five','每 5 分鐘'],['any','每 1 分鐘']];
+const DEFAULTS={ format:'count', count:10, seconds:90, perQ:0, wrong:'retry',
+  types:['set','digital','after','before'], mins:['hour','half'], hint:'wrong', live:true, sound:true, note:'' };
+function normalize(c){
+  const o=Object.assign(JSON.parse(JSON.stringify(DEFAULTS)),c||{});
+  o.types=o.types.filter(x=>TYPES.some(t=>t[0]===x)); if(!o.types.length) o.types=['set'];
+  o.mins=o.mins.filter(x=>MINS.some(t=>t[0]===x)); if(!o.mins.length) o.mins=['hour'];
+  o.note=String(o.note||'').slice(0,40);
+  return o;
+}
+let cfg = normalize(store.get('clock-practice:last'));
+let R = null;
+/* 作業連結:老師把設定編進網址,家長打開就套用 */
+const HW_KEYS=['format','count','seconds','perQ','wrong','types','mins','hint','live','note'];
+let hwMode=false, fromHW=!/[?&]menu=1/.test(location.search);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* 依課程快速設定 */
+const PRESETS=[
+  ['a','幾時幾分:整點、半點',{types:['set','digital'],mins:['hour','half']}],
+  ['b','幾時幾分:每 5 分鐘',{types:['set','digital'],mins:['hour','half','five']}],
+  ['c','幾時幾分:每 1 分鐘',{types:['set','digital'],mins:['hour','half','five','any']}],
+  ['d','經過的時間:整點、半點',{types:['after','before'],mins:['hour','half']}],
+  ['e','經過的時間:含分鐘',{types:['after','before'],mins:['hour','half','five']}]
+];
+{ const HW=new URLSearchParams(location.search).get('hw');
+  if(HW){ try{ const o=JSON.parse(decodeURIComponent(escape(atob(HW)))); const c={};
+    HW_KEYS.forEach(k=>{ if(o[k]!==undefined) c[k]=o[k]; }); cfg=normalize(Object.assign({},cfg,c)); fromHW=true; hwMode=true; }catch(e){} } }
+function makeHW(){
+  const o={}; HW_KEYS.forEach(k=>o[k]=cfg[k]);
+  const enc=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
+  const url=location.href.split('?')[0].split('#')[0]+'?hw='+enc;
+  $('#hwOut').innerHTML=`<p class="note">已產生作業連結(已嘗試複製)。傳給家長,打開後設定會自動套用,按「開始練習」就能玩。</p><textarea class="hwtext" id="hwText" readonly rows="3"></textarea>`;
+  $('#hwText').value=url;
+  try{ navigator.clipboard&&navigator.clipboard.writeText(url).catch(()=>{}); }catch(e){}
+  $('#hwText').focus(); $('#hwText').select();
+}
+
+/* ---------- sound ---------- */
+let ac;
+function beep(f,d=.12,type='sine'){
+  if(!cfg.sound) return;
+  try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.value=f; g.gain.value=.08;
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+d); }catch(e){}
+}
+const sfx = { ok(){ beep(660,.1); setTimeout(()=>beep(880,.14),110); }, bad(){ beep(170,.28,'square'); }, tick(){ beep(520,.08); }, go(){ beep(900,.3); } };
+
+/* ---------- clock drawing ---------- */
+function clockSVG({hr=0, mn=0, ring=false, handles=false, id='clk'}){
+  const C=160; let t='';
+  for(let i=0;i<60;i++){
+    const a=i*6*Math.PI/180, big=i%5===0, r1=big?104:112, r2=120;
+    t+=`<line class="tick${big?' big':''}" x1="${C+r1*Math.sin(a)}" y1="${C-r1*Math.cos(a)}" x2="${C+r2*Math.sin(a)}" y2="${C-r2*Math.cos(a)}"/>`;
+  }
+  for(let n=1;n<=12;n++){ const a=n*30*Math.PI/180; t+=`<text class="num-t" x="${C+86*Math.sin(a)}" y="${C-86*Math.cos(a)}">${n}</text>`; }
+  if(ring){
+    for(let i=0;i<60;i++){
+      const a=i*6*Math.PI/180, five=i%5===0, r=five?139:137;
+      t+=`<text class="rn${five?' five':''}" x="${C+r*Math.sin(a)}" y="${C-r*Math.cos(a)}">${i}</text>`;
+    }
+  }
+  return `<svg class="clock" id="${id}" viewBox="0 0 320 320" role="img" aria-label="時鐘,${h12(hr)} 時 ${mn} 分"><circle class="face" cx="${C}" cy="${C}" r="124"/>${t}
+    <g id="${id}-h" transform="rotate(${hr*30+mn*0.5} ${C} ${C})"><line class="hh" x1="${C}" y1="${C}" x2="${C}" y2="${C-62}"/>${handles?`<circle class="handle" data-hand="h" cx="${C}" cy="${C-62}" r="26"/>`:''}</g>
+    <g id="${id}-m" transform="rotate(${mn*6} ${C} ${C})"><line class="mh" x1="${C}" y1="${C}" x2="${C}" y2="${C-104}"/>${handles?`<circle class="handle" data-hand="m" cx="${C}" cy="${C-104}" r="26"/>`:''}</g>
+    <circle class="cap-c" cx="${C}" cy="${C}" r="8"/></svg>`;
+}
+function setHands(id,hr,mn){
+  const h=$(`#${id}-h`), m=$(`#${id}-m`);
+  if(h) h.setAttribute('transform',`rotate(${hr*30+mn*0.5} 160 160)`);
+  if(m) m.setAttribute('transform',`rotate(${mn*6} 160 160)`);
+}
+/* drag hands of the svg with this id; cur={hr,mn} is updated in place. Each svg has its own pointer capture, so several teams can drag at once. */
+function attachDrag(id,cur,step,onMove){
+  const svg=$('#'+id); if(!svg) return; let drag=null, last=0;
+  svg.onpointerdown=e=>{ const h=e.target.closest('[data-hand]'); if(!h) return; drag=h.dataset.hand; last=cur.mn; svg.setPointerCapture(e.pointerId); e.preventDefault(); };
+  svg.onpointermove=e=>{
+    if(!drag) return;
+    const r=svg.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+    let a=Math.atan2(e.clientX-cx,-(e.clientY-cy))*180/Math.PI; if(a<0)a+=360;
+    if(drag==='m'){
+      const raw=a/6;
+      if(last>=45 && raw<=15) cur.hr=(cur.hr+1)%12;
+      else if(last<=15 && raw>=45) cur.hr=(cur.hr+11)%12;
+      last=raw;
+      cur.mn=((Math.round(raw/step)*step)%60+60)%60;
+    }else{
+      cur.hr=(((Math.round((a-cur.mn/2)/30))%12)+12)%12;
+    }
+    setHands(id,cur.hr,cur.mn); if(onMove) onMove();
+  };
+  const up=()=>{drag=null}; svg.onpointerup=up; svg.onpointercancel=up;
+}
+
+/* ---------- question generation ---------- */
+const WHO_DO=[['媽媽','開始煮飯'],['小美','開始畫畫'],['全班','開始戶外教學'],['爸爸','開始洗車'],['小明','開始寫功課'],['姐姐','開始彈鋼琴'],['弟弟','開始看書'],['奶奶','開始散步']];
+const periodLabel = h => h<12?'上午':h===12?'中午':'下午';
+const tLabel = (h,m) => `${periodLabel(h)} ${h12(h)} 時 ${m} 分`;
+const durLabel = d => { const h=Math.floor(d/60), m=d%60; return (h?`${h} 小時`:'')+(h&&m?' ':'')+(m?`${m} 分鐘`:''); };
+function pickMin(){ const k=pick(cfg.mins); return k==='hour'?0 : k==='half'?30 : k==='five'?5*rnd(12) : rnd(60); }
+function durPool(){
+  const d=[60,120,180];
+  if(cfg.mins.includes('half')) d.push(30,90,150);
+  if(cfg.mins.includes('five')) d.push(10,20,40,50,15,45);
+  if(cfg.mins.includes('any')) d.push(5,35,55,25);
+  return d;
+}
+function makeQ(){
+  const type=pick(cfg.types);
+  if(type==='set'||type==='digital'){
+    const hr=rnd(12), mn=pickMin(), h=h12(hr);
+    return { key:`${type}${hr}:${mn}`, target:{hr,mn}, init:(hr===0&&mn===0)?{hr:6,mn:0}:{hr:0,mn:0}, ref:null,
+      prompt: type==='set' ? `請撥出 <b>${h} 時 ${mn} 分</b>` : `把數字鐘 <span class="lcd big">${h}:${pad(mn)}</span> 撥在時鐘上`,
+      ans:`${h} 時 ${mn} 分` };
+  }
+  const [who,verb]=pick(WHO_DO), dur=pick(durPool());
+  const sh=7+rnd(10), sm=pickMin(), endT=sh*60+sm+dur, eh=Math.floor(endT/60), em=endT%60;
+  const S={hr:sh%12,mn:sm}, E={hr:eh%12,mn:em};
+  if(type==='after') return { key:`a${sh}:${sm}+${dur}`, target:E, init:{...S}, ref:{...S,label:'開始'},
+    prompt:`${who}從 <b>${tLabel(sh,sm)}</b> ${verb},經過 <b>${durLabel(dur)}</b> 後結束。結束時是幾時幾分?`, ans:tLabel(eh,em) };
+  return { key:`b${eh}:${em}-${dur}`, target:S, init:{...E}, ref:{...E,label:'結束'},
+    prompt:`${who}${verb},經過 <b>${durLabel(dur)}</b> 後,在 <b>${tLabel(eh,em)}</b> 結束。是從幾時幾分開始的?`, ans:tLabel(sh,sm) };
+}
+function genQ(t){ let q,k=0; do{ q=makeQ(); }while(t.prevKey===q.key && ++k<20); t.prevKey=q.key; return q; }
+
+/* ---------- setup screen ---------- */
+const seg=(key,opts,cur)=>`<div class="seg">${opts.map(([v,l])=>`<button class="tog" data-set="${key}" data-val="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+const multi=(key,opts,cur)=>`<div class="seg">${opts.map(o=>`<button class="tog" data-tog="${key}" data-val="${o[0]}" aria-pressed="${cur.includes(o[0])}" ${o[2]?`title="${o[2]}"`:''}>${o[1]}</button>`).join('')}</div>`;
+
+function renderSetup(){
+  const c=cfg;
+  app.innerHTML=`
+  <div class="top"><div><h1>時鐘小旅行</h1><p>直接撥動時鐘的指針來作答。老師先設定題目,小朋友再開始練習。</p></div>${fromHW?'':'<a class="ghost" href="../">← 所有遊戲</a>'}</div>
+  <div class="grid2">
+    <section class="sec"><h2>練習設定</h2>
+      <div class="field"><span class="lab">練習方式</span>${seg('format',[['count','做完指定題數'],['timed','限時,看答對幾題']],c.format)}</div>
+      ${c.format==='count'
+        ? `<div class="field"><span class="lab">題數</span>${seg('count',[5,10,15,20,30].map(n=>[n,n+' 題']),c.count)}</div>`
+        : `<div class="field"><span class="lab">練習時間</span>${seg('seconds',[[60,'1 分鐘'],[90,'90 秒'],[120,'2 分鐘'],[180,'3 分鐘'],[300,'5 分鐘']],c.seconds)}</div>`}
+      <div class="field"><span class="lab">每題限時</span>${seg('perQ',[[0,'不限'],[15,'15 秒'],[20,'20 秒'],[30,'30 秒'],[45,'45 秒'],[60,'60 秒']],c.perQ)}</div>
+      <div class="field"><span class="lab">答錯時</span>${seg('wrong',[['retry','可以再撥一次'],['next','公布答案,換下一題']],c.wrong)}</div>
+    </section>
+    <section class="sec"><h2>題目內容</h2>
+      <div class="field"><span class="lab">依課程快速設定(再微調也可以)</span><div class="seg">${PRESETS.map(p=>`<button class="tog" data-preset="${p[0]}">${p[1]}</button>`).join('')}</div></div>
+      <div class="field"><span class="lab">題型(可多選)</span>${multi('types',TYPES,c.types)}</div>
+      <div class="field"><span class="lab">時刻範圍(可多選)</span>${multi('mins',MINS,c.mins)}
+        <p class="note">「再過一段時間」和「往前推算」的經過時間,會跟著範圍變化:整點只有整小時,加上半點會有 30 分鐘、1 小時 30 分鐘。</p></div>
+      <div class="field"><span class="lab">分鐘數字提示(時鐘外圈 0 到 59)</span>${seg('hint',[['off','不顯示'],['wrong','答錯後顯示'],['on','一直顯示']],c.hint)}</div>
+      <div class="field"><span class="lab">顯示「你撥的是」數字鐘</span>${seg('live',[[true,'顯示'],[false,'隱藏']],c.live)}</div>
+      <div class="field"><span class="lab">音效</span>${seg('sound',[[true,'開'],[false,'關']],c.sound)}</div>
+    </section>
+  </div>
+  <div class="actions">
+    <button class="ghost" data-act="save">另存為常用設定</button>
+    <button class="ghost" data-act="load" ${store.get('clock-practice:preset')?'':'disabled'}>載入常用設定</button>
+    <span class="note" id="msg" role="status"></span>
+    <label class="note" for="note" style="flex:1 1 220px;display:flex;gap:8px;align-items:center">給家長的話<input id="note" class="notein" maxlength="40" placeholder="例:第 8 單元 8-1 幾時幾分" value="${esc(c.note)}"></label>
+    <button class="ghost" data-act="hw">產生作業連結</button>
+    <button class="primary" data-act="start">開始練習</button>
+  </div>
+  <div id="hwOut" style="margin-top:12px"></div>`;
+  $('#note').addEventListener('input',e=>{ cfg.note=e.target.value.slice(0,40); });
+}
+const nameOf=(list,keys)=>keys.map(k=>list.find(x=>x[0]===k)[1]).join('、');
+function renderHW(){
+  const c=cfg;
+  app.innerHTML=`<div class="top"><div><h1>時鐘小旅行</h1><p>直接撥動時鐘的指針來作答。</p></div></div>
+  <div class="card"><h2>${c.note?esc(c.note):'老師出的練習'}</h2>${c.note?'<p class="note" style="margin:0">老師出的練習</p>':''}
+    <ul class="sumul">
+      <li><b>題數</b>${c.format==='count'?`${c.count} 題`:`限時 ${fmtSec(c.seconds)}`}</li>
+      <li><b>題型</b>${nameOf(TYPES,c.types)}</li>
+      <li><b>時刻範圍</b>${nameOf(MINS,c.mins)}</li>
+      <li><b>每題限時</b>${c.perQ?c.perQ+' 秒':'不限'}</li>
+    </ul>
+    <button class="primary" data-act="start">開始練習</button>
+    <button class="ghost" data-act="adjust">自己調整設定</button></div>`;
+}
+const showHome=()=>hwMode?renderHW():renderSetup();
+
+/* ---------- play screen ---------- */
+function startRound(){
+  cfg=normalize(cfg); store.set('clock-practice:last',cfg);
+  const t={id:0,score:0,right:0,wrong:0,qi:0,done:false,finishMs:null,locked:false,q:null,cur:null,ring:false,prevKey:null,qEnd:0,missed:false};
+  R={ teams:[t], misses:[], marks:[], startAt:0, running:false, over:false, endArm:false, timer:0 };
+  app.innerHTML=`
+  <div class="pbar"><span class="kind">${cfg.format==='count'?`做完 ${cfg.count} 題`:`限時 ${fmtSec(cfg.seconds)}`}</span><span class="grow"></span>
+    <div class="timer" id="timer">0:00</div><button class="ghost" data-act="end" id="endbtn">結束練習</button></div>
+  ${cfg.format==='count'?`<div class="dots" id="dots">${Array.from({length:cfg.count},()=>'<i></i>').join('')}</div>`:''}
+  <section class="team" id="team-0">
+    <div class="thead"><span class="tn" id="tp-0"></span><span class="tp" id="ts-0"></span></div>
+    <div class="qbar" ${cfg.perQ?'':'hidden'}><i id="qb-0"></i></div>
+    <div class="tbody" id="body-0"></div>
+    <div class="flash" id="fl-0"></div>
+  </section>
+  <div class="cd" id="cd" aria-live="assertive"><small>準備好了嗎?</small><span id="cdn">3</span></div>`;
+  let n=3; sfx.tick();
+  const iv=setInterval(()=>{
+    n--; if(n>0){ $('#cdn').textContent=n; sfx.tick(); return; }
+    clearInterval(iv); $('#cd').remove(); sfx.go();
+    R.startAt=Date.now(); R.running=true;
+    nextQuestion(R.teams[0]);
+    R.timer=setInterval(tick,250); tick();
+  },1000);
+}
+const fmtSec = s => s%60===0 ? `${s/60} 分鐘` : `${s} 秒`;
+function dots(){ const d=$('#dots'); if(!d) return; [...d.children].forEach((el,i)=>{ el.className = R.marks[i] || (i===R.teams[0].qi?'now':''); }); }
+function nextQuestion(t){
+  if(R.over) return;
+  if(cfg.format==='count' && t.qi>=cfg.count){ finishTeam(t); return; }
+  t.q=genQ(t); t.cur={...t.q.init}; t.locked=false; t.missed=false; t.ring=cfg.hint==='on';
+  t.qEnd=cfg.perQ?Date.now()+cfg.perQ*1000:0;
+  const q=t.q;
+  $('#body-'+t.id).innerHTML=`
+    <div class="live" id="live-${t.id}"></div>
+    <div class="cl">${q.ref?`<div class="refc"><span class="cap">${q.ref.label}</span>${clockSVG({hr:q.ref.hr,mn:q.ref.mn,id:'r'+t.id})}</div><span class="arrow" aria-hidden="true">→</span>`:''}<div class="mainc" id="main-${t.id}"></div></div>
+    <p class="prompt">${q.prompt}</p>
+    <button class="primary" data-act="submit" data-i="${t.id}">確定</button>`;
+  drawMain(t); header(t);
+}
+const snap = () => cfg.mins.includes('any')?1:5;
+function drawMain(t){
+  const id='c'+t.id;
+  $('#main-'+t.id).innerHTML=clockSVG({hr:t.cur.hr,mn:t.cur.mn,ring:t.ring,handles:!t.locked,id});
+  if(!t.locked) attachDrag(id,t.cur,snap(),()=>readout(t));
+  readout(t);
+}
+function readout(t){
+  const r=$('#live-'+t.id); if(!r) return;
+  r.innerHTML = cfg.live ? `你撥的是 <span class="lcd">${h12(t.cur.hr)}:${pad(t.cur.mn)}</span>` : '';
+}
+function header(t){
+  $('#tp-0').textContent = cfg.format==='count' ? `第 ${Math.min(t.qi+1,cfg.count)} / ${cfg.count} 題` : `第 ${t.qi+1} 題`;
+  $('#ts-0').textContent = `答對 ${t.right} 題`;
+  dots();
+}
+function flash(t,kind,mark,sub,ms){
+  const el=$('#fl-'+t.id); el.className=`flash show ${kind}`;
+  el.innerHTML=`<span class="mark">${mark}</span>${sub?`<span class="sub">${sub}</span>`:''}`;
+  clearTimeout(t.flT); t.flT=setTimeout(()=>{ el.className='flash'; },ms);
+}
+function submit(t){
+  if(!R||!R.running||R.over||t.locked||t.done||!t.q) return;
+  const tg=t.q.target;
+  if(t.cur.hr===tg.hr && t.cur.mn===tg.mn){
+    t.right++; t.locked=true; R.marks[t.qi]=t.missed?'second':'first'; drawMain(t); header(t); sfx.ok();
+    flash(t,'ok','✓','答對了!',650);
+    setTimeout(()=>{ t.qi++; nextQuestion(t); },650);
+    return;
+  }
+  t.wrong++; markMiss(t); header(t); sfx.bad();
+  if(cfg.wrong==='next'){
+    R.marks[t.qi]='miss'; t.locked=true; t.cur={...tg}; t.ring=true; drawMain(t);
+    flash(t,'bad','✗',`正確:${t.q.ans}`,1500);
+    setTimeout(()=>{ t.qi++; nextQuestion(t); },1500);
+  }else{
+    if(cfg.hint==='wrong'){ t.ring=true; drawMain(t); }
+    flash(t,'bad','✗','再試試看',700);
+  }
+}
+function markMiss(t){
+  if(t.missed) return; t.missed=true;
+  R.misses.push({text:t.q.prompt.replace(/<[^>]+>/g,''),ans:t.q.ans});
+}
+function timeout(t){
+  t.wrong++; markMiss(t); R.marks[t.qi]='miss'; t.locked=true; t.cur={...t.q.target}; t.ring=true; drawMain(t); header(t); sfx.bad();
+  flash(t,'bad','時間到',`正確:${t.q.ans}`,1500);
+  setTimeout(()=>{ t.qi++; nextQuestion(t); },1500);
+}
+function finishTeam(t){
+  t.done=true; t.finishMs=Date.now()-R.startAt; header(t); endRound();
+}
+const fmt = ms => { const s=Math.floor(ms/1000); return `${Math.floor(s/60)}:${pad(s%60)}`; };
+function tick(){
+  if(!R||R.over) return;
+  const now=Date.now(), el=now-R.startAt, tm=$('#timer'); if(!tm) return;
+  if(cfg.format==='timed'){
+    const rem=cfg.seconds*1000-el; tm.textContent=fmt(Math.max(0,Math.ceil(rem/1000)*1000));
+    tm.classList.toggle('low',rem<=10000);
+    if(rem<=0){ endRound(); return; }
+  }else tm.textContent=fmt(el);
+  if(cfg.perQ) R.teams.forEach(t=>{
+    if(t.done||t.locked||!t.qEnd) return;
+    const left=t.qEnd-now; $('#qb-'+t.id).style.width=Math.max(0,left/(cfg.perQ*1000)*100)+'%';
+    if(left<=0) timeout(t);
+  });
+}
+
+/* ---------- results ---------- */
+function endRound(){
+  if(!R||R.over) return; R.over=true; R.running=false; clearInterval(R.timer);
+  sfx.go(); renderResults();
+}
+function renderResults(){
+  const t=R.teams[0], total=t.right+t.wrong, acc=total?t.right/total:0;
+  const stars= t.right===0?0 : acc>=.9?3 : acc>=.7?2 : 1;
+  const el=Date.now()-R.startAt, ms=t.done?t.finishMs:Math.min(el,cfg.format==='timed'?cfg.seconds*1000:el);
+  const msg=stars===3?'太厲害了,你是時鐘小達人!':stars===2?'很棒!再練一次就能拿 3 顆星。':stars===1?'不錯喔,看看下面的題目再練習一次。':'沒關係,多練習幾次就會了。';
+  app.innerHTML=`<div class="card"><h2>練習完成</h2>
+    <div class="bigstars" aria-label="${stars} 顆星">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3-stars)}</span></div>
+    <div class="big">${t.right} <small>${cfg.format==='count'?`/ ${cfg.count} 題答對`:'題答對'}</small></div>
+    <div class="stats"><span>答錯 <b>${t.wrong}</b></span><span>正確率 <b>${total?Math.round(acc*100):0}%</b></span><span>用時 <b>${fmt(ms)}</b></span></div>
+    <p style="margin:0">${msg}</p>
+    ${R.marks.length&&cfg.format==='count'?`<div class="dots" style="width:100%">${Array.from({length:cfg.count},(_,i)=>`<i class="${R.marks[i]||''}"></i>`).join('')}</div>
+      <p class="note">金色:一次答對。綠色:再試一次答對。紅色:要再練習。灰色:還沒做。</p>`:''}
+    ${R.misses.length?`<div class="miss"><h3>要再練習的題目</h3><ul>${R.misses.map(m=>`<li>${m.text}<br>正確答案:<b>${m.ans}</b></li>`).join('')}</ul></div>`:''}
+    <div class="actions" style="justify-content:center">
+      ${fromHW?'':'<a class="ghost" href="../">所有遊戲</a>'}
+      ${hwMode?'':'<button class="ghost" data-act="adjust">調整設定</button>'}
+      <button class="primary" data-act="start" style="margin-left:0">再練一次</button>
+    </div></div>`;
+}
+
+/* ---------- events ---------- */
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||b.disabled) return;
+  const d=b.dataset;
+  if(d.preset){ const p=PRESETS.find(x=>x[0]===d.preset); cfg.types=p[2].types.slice(); cfg.mins=p[2].mins.slice(); cfg.note=p[1]; renderSetup(); return; }
+  if(d.set){ const v=d.val; cfg[d.set]= v==='true'?true: v==='false'?false : (isNaN(+v)?v:+v); renderSetup(); return; }
+  if(d.tog){ const a=cfg[d.tog], i=a.indexOf(d.val); if(i>=0){ if(a.length>1) a.splice(i,1); } else a.push(d.val); renderSetup(); return; }
+  switch(d.act){
+    case 'start': startRound(); break;
+    case 'save': store.set('clock-practice:preset',normalize(cfg)); renderSetup(); $('#msg').textContent='已儲存常用設定。'; break;
+    case 'load': { const p=store.get('clock-practice:preset'); if(p){ cfg=normalize(p); renderSetup(); $('#msg').textContent='已載入常用設定。'; } break; }
+    case 'submit': if(R) submit(R.teams[0]); break;
+    case 'end':
+      if(!R.endArm){ R.endArm=true; b.textContent='再按一次,確定結束'; setTimeout(()=>{ if(R&&!R.over){ R.endArm=false; const x=$('#endbtn'); if(x) x.textContent='結束練習'; } },3000); }
+      else endRound();
+      break;
+    case 'adjust': hwMode=false; renderSetup(); break;
+    case 'hw': makeHW(); break;
+  }
+});
+
+showHome();
+</script>
+</body></html>

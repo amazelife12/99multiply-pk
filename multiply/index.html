@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>九九乘法大PK</title>
+<script>if(/[?&]hw=/.test(location.search)||!/[?&]menu=1/.test(location.search))document.documentElement.classList.add("hw")</script>
+<meta name="claude:search" content="九九乘法分組對戰遊戲，老師可設定 2 到 6 組，畫面依組數分成區塊，各組選手用計算機排列的數字鍵盤同時作答。老師可自訂並儲存比賽方式：分組賽、固定題數或限時，每題秒數、答錯處理、題目範圍、答對答錯與名次計分，成績可單場計算或累積多輪後結算。答錯會有紅色打叉快閃，每組題目各自隨機，答對或時間到自動跳下一題，並累計各組總成績與排行榜。適合教室大螢幕或觸控白板的數學競賽。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Sans+TC:wght@500;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff4d6,#1c1a2e);--ink:light-dark(#2a2238,#f4efe6);--card:light-dark(#fff,#2a2740);--line:light-dark(#eadfc4,#3d3958);--y:#ffc928;--red:#e5483d;--ok:#16a865;--dk:#2a2238}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;font-size:16px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.btn{font-weight:900;border:0;border-radius:12px;padding:8px 16px;min-height:44px;background:var(--dk);color:#fff;cursor:pointer}
+.btn.lt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px currentColor}
+.btn.go{background:var(--red)}
+.btn.sky{background:#8fd3fe;color:#0b3a66}
+.btn[hidden]{display:none}.btn:disabled{opacity:.4}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--y);color:var(--dk);display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px clamp(10px,2vw,24px)}
+header h1{margin:0 auto 0 0;font-weight:900;font-size:clamp(20px,3vw,30px);line-height:1.05}
+header .btn.lt{color:var(--dk)}
+.clock{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:clamp(22px,3.4vw,36px);background:var(--dk);color:var(--y);border-radius:12px;padding:0 14px;line-height:44px}
+.clock.warn{background:var(--red);color:#fff}
+.clock[hidden]{display:none}
+.homeLink{display:inline-block;font-weight:900;color:var(--ink);text-decoration:underline;margin:0 0 6px;min-height:44px;line-height:44px}
+.hw #aHome,.hw .homeLink{display:none!important}
+#aHome{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+body:has(#bStop:not([hidden])) #aHome{display:none}
+</style>
+<header>
+  <a class="btn lt" id="aHome" href="../" aria-label="回到遊戲選單">← 所有遊戲</a>
+  <h1>九九乘法大PK</h1>
+  <span class="clock" id="clock" hidden></span>
+  <button class="btn" id="bPause" hidden>暫停</button>
+  <button class="btn lt" id="bStop" hidden>結束本場</button>
+  <button class="btn lt" id="bScore" hidden>總成績</button>
+  <button class="btn" id="bSet">設定</button>
+  <button class="btn go" id="bGo">開始</button>
+</header>
+
+<style>
+main{flex:1;display:grid;min-height:0;gap:4px;padding:4px;background:var(--bg)}
+/* 橫向螢幕（電視、電腦）：每組一個直立長條，排成一排 */
+main{grid-template-rows:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+main .filler{display:none}
+/* 直向螢幕（手機、直立平板）：改成格子排列 */
+@media (orientation:portrait){
+  main{grid-auto-flow:row}
+  main[data-k="2"]{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}
+  main[data-k="3"]{grid-template:repeat(3,minmax(0,1fr))/1fr}
+  main[data-k="4"]{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
+  main[data-k="5"],main[data-k="6"]{grid-template:repeat(3,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
+  main .filler{display:grid}
+}
+.side{position:relative;container-type:size;background:var(--c);color:#fff;border-radius:14px;overflow:hidden;min-height:0}
+.in{height:100%;display:flex;flex-direction:column;gap:calc(var(--u)*1.4);padding:calc(var(--u)*2.4);--u:min(1.3cqw,.62cqh)}
+/* 只有很矮的區塊（手機橫放）才用左右排；電視上較寬的區塊仍是題目在上、數字鍵在下 */
+@container (orientation:landscape) and (max-height:420px){.in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:calc(var(--u)*3);--u:min(.55cqw,1.05cqh)}}
+.info{flex:none;display:flex;flex-direction:column;justify-content:center;min-height:0;gap:calc(var(--u)*1.4)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tn{font-weight:900;font-size:max(14px,calc(var(--u)*6.5));line-height:1.1;overflow:hidden;white-space:nowrap;display:flex;align-items:center;gap:.25em}
+.tico{flex:none;width:1.9em;height:1.9em;background:rgba(255,255,255,.92);border-radius:50%;display:grid;place-items:center;padding:.08em}
+.tnm{overflow:hidden;text-overflow:ellipsis}
+.tr{display:flex;align-items:center;gap:calc(var(--u)*1.6);flex:none}
+.rk{font-weight:900;font-size:max(13px,calc(var(--u)*5.5));line-height:1;background:rgba(255,255,255,.92);color:var(--dk);border-radius:99px;padding:.35em .8em;white-space:nowrap}
+.rk:empty{display:none}
+.rk.r1{background:var(--y)}
+.sc{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:max(20px,calc(var(--u)*10));line-height:1}
+.bar{height:max(8px,calc(var(--u)*2.2));background:rgba(0,0,0,.25);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:#fff;border-radius:99px}
+.bar.warn i{background:var(--y)}
+.meta{display:flex;justify-content:space-between;font-weight:500;font-size:max(13px,calc(var(--u)*3.6))}
+.meta .tm{font-family:"Baloo 2",sans-serif;font-weight:800}
+.q{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:max(26px,calc(var(--u)*19));line-height:1;text-align:center;white-space:nowrap}
+.ans{background:#fff;color:var(--dk);border-radius:calc(var(--u)*3);font-family:"Baloo 2",sans-serif;font-weight:800;font-size:max(24px,calc(var(--u)*14));line-height:1.25;text-align:center;min-height:1.3em;display:flex;align-items:center;justify-content:center}
+.ans.good{background:var(--ok);color:#fff}
+.ans.bad{background:#ffd7d3;animation:shake .3s}
+.ans.late{background:var(--dk);color:var(--y);font-size:max(14px,calc(var(--u)*6))}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:max(4px,calc(var(--u)*1.2));min-height:0}
+.pad button{font-family:"Baloo 2","Noto Sans TC",sans-serif;font-weight:800;font-size:max(15px,calc(var(--u)*10));line-height:1;border:0;border-radius:max(8px,calc(var(--u)*2.4));background:rgba(255,255,255,.22);color:#fff;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;padding:0}
+.pad button.sm{font-size:max(14px,calc(var(--u)*5.2));background:rgba(0,0,0,.18)}
+.pad button.hit{background:#fff;color:var(--dk)}
+.side.done .pad,.side.relay .pad{opacity:.3}
+.ans.swap{background:var(--y);color:var(--dk)}
+.x{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;background:rgba(200,20,20,.4)}
+.x svg{width:min(62cqw,62cqh);height:auto;filter:drop-shadow(0 6px 0 rgba(0,0,0,.25))}
+.x.on{opacity:1;animation:xf .6s ease-out forwards}
+@keyframes xf{0%{opacity:1;transform:scale(.5)}25%{opacity:1;transform:scale(1.08)}60%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.filler{border-radius:14px;background:var(--y);color:var(--dk);display:grid;place-items:center;text-align:center;font-weight:900;font-size:clamp(20px,3vw,40px);padding:12px;line-height:1.2}
+</style>
+<main id="arena" data-k="4"></main>
+
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(20,16,30,.62);display:none;align-items:center;justify-content:center;padding:12px;z-index:5}
+.modal.open{display:flex}
+.box{position:relative;background:var(--card);color:var(--ink);border-radius:20px;padding:clamp(16px,3vw,28px);width:min(760px,100%);max-height:94dvh;overflow:auto}
+.xbtn{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font:900 26px/1 "Baloo 2",sans-serif;cursor:pointer;display:grid;place-items:center;padding:0;z-index:1}
+.xbtn:hover{background:var(--line)}
+.box h2{margin:0 0 6px;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1}
+.box h3{margin:18px 0 6px;font-size:18px;font-weight:900}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}
+.row>b::before{content:"🔹";font-size:1em;margin-right:.3em}
+.chip{min-height:42px;padding:4px 14px;border-radius:99px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:900;cursor:pointer}
+.chip.on{background:var(--dk);border-color:var(--dk);color:#fff}
+:root[data-theme=dark] .chip.on{background:var(--y);color:var(--dk);border-color:var(--y)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chip.on{background:var(--y);color:var(--dk);border-color:var(--y)}}
+.pre{display:inline-flex;align-items:center}
+.pre .chip{border-radius:99px 0 0 99px}.pre .chip:only-child{border-radius:99px}
+.del{min-height:42px;min-width:40px;border:2px solid var(--line);border-left:0;border-radius:0 99px 99px 0;background:transparent;color:var(--ink);font-weight:900;cursor:pointer}
+.del[data-arm]{background:var(--red);color:#fff;border-color:var(--red);padding:0 10px}
+.numf{display:inline-flex;align-items:center;gap:6px;font-weight:900}
+.numf input,#pName,input{-webkit-user-select:text;user-select:text;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+.numf input{width:76px}
+#pName{flex:1 1 180px}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:6px}
+.gname{display:flex;align-items:center;gap:6px;border:3px solid var(--c);border-radius:14px;padding:4px 6px 4px 4px;background:var(--card)}
+.gname input{border:0!important;min-height:40px!important;padding:0 4px!important}
+.gico{flex:none;width:48px;height:48px;border-radius:12px;border:0;background:color-mix(in srgb,var(--c) 22%,transparent);display:grid;place-items:center;cursor:pointer;padding:0}
+.gico.open{box-shadow:0 0 0 3px var(--y)}
+.picker{margin-top:10px;border:3px solid var(--y);border-radius:16px;padding:10px 12px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:8px}
+.pick{display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:900;font-size:13px;cursor:pointer}
+.pick.on{border-color:var(--ink);background:color-mix(in srgb,var(--y) 35%,transparent)}
+.rname{display:inline-flex;align-items:center;gap:6px}
+.names input{width:100%;min-height:44px;border-radius:10px;border:3px solid var(--c);background:var(--card);color:var(--ink);padding:0 10px;font-weight:900}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer;margin-top:12px}
+.chk input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.sub{font-size:14px;opacity:.78;margin:4px 0}
+.sec{--sc:#888;margin:12px 0;padding:10px 14px 12px;border-radius:16px;border-left:7px solid var(--sc);background:color-mix(in srgb,var(--sc) 11%,var(--card))}
+.sec>h3:first-child{margin:2px 0 8px;color:color-mix(in srgb,var(--sc) 75%,var(--ink))}
+.sec .chip{background:var(--card)}
+.sec .chip.on{background:var(--dk)}
+:root[data-theme=dark] .sec .chip.on{background:var(--y)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .sec .chip.on{background:var(--y)}}
+.savep{margin-top:16px;border:3px solid var(--y);border-radius:16px;padding:12px 14px}
+.savep h3{margin-top:0}
+#roster{width:100%;margin-top:6px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:10px;line-height:1.6}
+.err{color:var(--red);font-weight:900;min-height:1.5em;margin:8px 0 0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:12px}
+.acts .go,.acts .sky{font-size:20px;padding:10px 28px}
+.sumline{background:color-mix(in srgb,var(--y) 30%,transparent);border-radius:12px;padding:8px 12px;font-weight:500;margin:10px 0 0}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th,td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line)}
+th{font-size:14px;opacity:.75}
+td b{font-family:"Baloo 2";font-size:22px}
+td small{opacity:.7}
+td .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:6px}
+tr.top1 td{background:color-mix(in srgb,var(--y) 35%,transparent)}
+.banner{font-size:clamp(26px,4vw,40px);font-weight:900;text-align:center;margin:4px 0 6px;line-height:1.2}
+.cap{text-align:center;font-size:14px;opacity:.75;margin:0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+.cd{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,16,30,.45);z-index:6;font-family:"Baloo 2","Noto Sans TC";font-weight:800;color:#fff;font-size:clamp(90px,22vw,260px);text-shadow:0 6px 0 var(--dk);text-align:center}
+.cd.open{display:grid}
+.cd.small{font-size:clamp(36px,7vw,80px);cursor:pointer}
+</style>
+
+<div class="modal" id="mSet" role="dialog" aria-modal="true" aria-labelledby="tSet">
+  <div class="box">
+    <button class="xbtn" id="bX" type="button" aria-label="關閉設定">×</button>
+    <a class="homeLink" href="../">← 回到遊戲選單</a>
+    <h2 id="tSet">比賽設定</h2>
+    <div id="form"></div>
+    <div class="savep" id="saveP" hidden></div>
+    <div id="hwOut"></div>
+    <p class="err" id="err"></p>
+    <div class="acts">
+      <button class="btn sky" id="bClose">設定完成</button>
+      <button class="btn lt" id="bSave">另存為常用設定</button>
+      <button class="btn go" id="hwLink" hidden>產生作業連結（給家長）</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="mRes" role="dialog" aria-modal="true" aria-labelledby="tRes">
+  <div class="box">
+    <h2 id="tRes">比賽結果</h2>
+    <div id="resBody"></div>
+    <div id="resSeries"></div>
+    <div class="acts">
+      <button class="btn lt" id="bUndo">這一輪不算</button>
+      <button class="btn lt" id="bAdjust">調整設定</button>
+      <button class="btn" id="bSettle">結算總成績</button>
+      <button class="btn go" id="bAgain">下一輪</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="mFin" role="dialog" aria-modal="true" aria-labelledby="tFin">
+  <div class="box">
+    <h2 id="tFin">總成績</h2>
+    <div id="finBody"></div>
+    <div class="acts">
+      <button class="btn lt" id="bFinClear">清除成績，重新開始</button>
+      <button class="btn go" id="bFinClose">繼續</button>
+    </div>
+  </div>
+</div>
+
+<div class="cd" id="cd"></div>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+const $=s=>document.querySelector(s);
+const KEY='mul99-pk-v3';
+const COLORS=['#e5483d','#2d6fe0','#14995a','#8a4fd6','#e2740a','#0d8ea3'];
+const SAVEKEYS=()=>[...RULES,'k','names','icons','ppl','classN','roster','pad','v'];
+const RULES=['cdSec','qmode','type','win','limit','end','n','dur','sec','wrong','tries','relay','relayOn','legSec','legs','untilAll','tables','from','ptsOk','ptsBad','r1','r2','r3','series'];
+const BUILTIN=[
+  {name:'分組賽',rules:{type:'solo',win:'speed',end:'time',dur:2,n:8,sec:8,wrong:'retry',tries:3,relay:0,legs:0,untilAll:false,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
+  {name:'限時賽',rules:{type:'solo',win:'score',limit:'time',end:'time',dur:2,sec:8,wrong:'retry',tries:3,relay:0,legs:0,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}},
+  {name:'計分賽',rules:{type:'solo',win:'score',limit:'count',end:'fixed',n:10,sec:10,wrong:'skip',tries:1,relay:0,legs:0,ptsOk:10,ptsBad:0,r1:5,r2:3,r3:1}},
+  {name:'接力賽',rules:{type:'relay',win:'speed',n:10,sec:10,wrong:'retry',tries:2,relay:3,relayOn:'tries',untilAll:true,end:'relay',v:2,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0}}
+];
+const cfg={cdSec:5,qmode:'same',type:'solo',win:'speed',limit:'time',k:4,names:['第1組','第2組','第3組','第4組','第5組','第6組'],end:'time',n:8,dur:2,sec:8,wrong:'retry',tries:3,relay:0,relayOn:'tries',legSec:20,legs:5,untilAll:false,pad:'phone',ppl:5,classN:29,roster:'',icons:['bunny','cat','bear','panda','chick','frog'],tables:[2,3],from:1,ptsOk:1,ptsBad:0,r1:0,r2:0,r3:0,series:false,sound:true,preset:'分組賽'};
+const NSLOT=6;
+let tour=null,heat=null;
+let slots=Array(NSLOT).fill(null),series={rounds:0,tot:{}},lastAdd=null;
+function migrate(r){if(r&&r.type==null&&r.end){if(!r.v&&r.relay>0&&r.legs>0&&r.end!=='relay')r.end='relay';r.type=r.end==='relay'?'relay':'solo';r.win=r.end==='race'?'speed':r.end==='relay'?(r.relayOn==='time'?'score':'speed'):'score';r.limit=r.end==='time'?'time':'count';if('preset' in r)r.preset=null}}
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){const dc=d.cfg||{};migrate(dc);Object.assign(cfg,dc);if(Array.isArray(d.slots))d.slots.slice(0,NSLOT).forEach((x,i)=>slots[i]=x||null);else if(Array.isArray(d.presets))d.presets.slice(0,NSLOT).forEach((x,i)=>slots[i]=x);series=d.series||series;tour=d.tour||null}
+  else{const o=JSON.parse(localStorage.getItem('mul99-pk-v2')||'null');if(o&&o.cfg)for(const k of ['k','names','sec','n','dur','tables','from'])if(o.cfg[k]!=null)cfg[k]=o.cfg[k]}}catch(e){}
+const legacy=r=>{migrate(r);if(r&&r.relayOn==='any')r.relayOn='tries';if(r&&r.relayOn==='ok')r.relayOn='until';if(r&&r.ppl==null&&r.legs&&(r.end==='relay'||(!r.v&&r.relay>0)))r.ppl=r.legs;if(r&&!r.v&&r.relay>0&&r.legs>0)r.end='relay';if(r&&!r.legs)r.legs=6;if(r&&!r.relay)r.relay=3};
+legacy(cfg);if(cfg.preset==='搶快賽')cfg.preset='分組賽';cfg.v=2;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cfg,slots,series,tour}))}catch(e){}};
+let hwMsg='';
+{const HW=new URLSearchParams(location.search).get('hw');
+ if(HW){try{const o=JSON.parse(decodeURIComponent(escape(atob(HW))));legacy(o);for(const k in o)if(RULES.includes(k)||k==='pad')cfg[k]=o[k];cfg.type='practice';cfg.win='score';cfg.preset=null;cfg.pWho='';save();hwMsg='老師設定的作業已套用。請輸入名字，再按「開始」。'}catch(e){}}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=ms=>{const t=Math.ceil(ms/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
+const nm=i=>{if(cfg.type==='practice')return '練習';if(cfg.type==='indiv'&&tour&&heat&&heat[i]!=null&&tour.players[heat[i]])return pLabel(tour.players[heat[i]]);const v=(cfg.names[i]||'').trim();return cfg.type==='indiv'&&(!v||v===`第${i+1}組`)?`選手${i+1}`:(v||`第${i+1}組`)};
+const colorOf=name=>{for(let i=0;i<6;i++)if(nm(i)===name)return COLORS[i];return '#999'};
+
+
+/* ---------- 個人賽：全班名單與分輪 ---------- */
+const pLabel=p=>p.name?`${p.no}號 ${p.name}`:`${p.no} 號`;
+function rosterList(){
+  const t=(cfg.roster||'').trim();
+  if(!t)return Array.from({length:cfg.classN},(_,i)=>({no:i+1,name:''}));
+  return t.split(/\n+/).map(l=>l.trim()).filter(Boolean).map((l,i)=>{const m=l.match(/^(\d+)[\s.、:：\-]*(.*)$/);return m?{no:+m[1],name:m[2].trim()}:{no:i+1,name:l}});
+}
+function heatSplit(n,k){const R=Math.max(1,Math.ceil(n/k)),b=Math.floor(n/R),x=n%R,out=[];let p=0;for(let r=0;r<R;r++){const sz=b+(r<x?1:0);out.push(Array.from({length:sz},(_,j)=>p+j));p+=sz}return out}
+const tourSig=()=>`${cfg.k}|${(cfg.roster||'').trim()||cfg.classN}`;
+const inTour=()=>cfg.type==='indiv'&&!!tour;
+const PK=()=>heat?heat.length:(cfg.type==='practice'?1:cfg.k);
+
+/* ---------- 可愛動物圖案 ---------- */
+const EYES=(y=36,dx=8)=>`<circle cx="${32-dx}" cy="${y}" r="3.4" fill="#2a2238"/><circle cx="${32+dx}" cy="${y}" r="3.4" fill="#2a2238"/><circle cx="${33-dx}" cy="${y-1.2}" r="1.1" fill="#fff"/><circle cx="${33+dx}" cy="${y-1.2}" r="1.1" fill="#fff"/>`;
+const CHEEK=(y=42,dx=14)=>`<ellipse cx="${32-dx}" cy="${y}" rx="4" ry="2.6" fill="#ff8fa8" opacity=".75"/><ellipse cx="${32+dx}" cy="${y}" rx="4" ry="2.6" fill="#ff8fa8" opacity=".75"/>`;
+const SMILE=(y=44)=>`<path d="M28.5 ${y}q3.5 3 7 0" stroke="#2a2238" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+const ANIMALS={
+  bunny:['兔兔',`<ellipse cx="23" cy="15" rx="6" ry="15" fill="#fff" stroke="#e6dce8" stroke-width="1.5"/><ellipse cx="41" cy="15" rx="6" ry="15" fill="#fff" stroke="#e6dce8" stroke-width="1.5"/><ellipse cx="23" cy="16" rx="3" ry="11" fill="#ffb6c8"/><ellipse cx="41" cy="16" rx="3" ry="11" fill="#ffb6c8"/><circle cx="32" cy="40" r="19" fill="#fff" stroke="#e6dce8" stroke-width="1.5"/>${EYES(38)}${CHEEK(44)}<path d="M30 43.5h4l-2 2.2z" fill="#ff8fa8"/><path d="M32 45.5v2.5M32 48q-2.5 2-4.5 0M32 48q2.5 2 4.5 0" stroke="#2a2238" stroke-width="1.6" fill="none" stroke-linecap="round"/>`],
+  pinkbunny:['粉紅兔',`<ellipse cx="23" cy="15" rx="6" ry="15" fill="#ffc9da"/><ellipse cx="41" cy="15" rx="6" ry="15" fill="#ffc9da"/><ellipse cx="23" cy="16" rx="3" ry="11" fill="#fff"/><ellipse cx="41" cy="16" rx="3" ry="11" fill="#fff"/><circle cx="32" cy="40" r="19" fill="#ffc9da"/><circle cx="41" cy="22" r="4" fill="#ff6f9c"/><circle cx="46" cy="24" r="4" fill="#ff6f9c"/><circle cx="43.5" cy="23" r="2" fill="#fff"/>${EYES(38)}${CHEEK(44)}<path d="M30 43.5h4l-2 2.2z" fill="#e8577f"/><path d="M32 45.5v2.5M32 48q-2.5 2-4.5 0M32 48q2.5 2 4.5 0" stroke="#2a2238" stroke-width="1.6" fill="none" stroke-linecap="round"/>`],
+  cat:['貓咪',`<path d="M13 30L15 8l15 12zM51 30L49 8L34 20z" fill="#f6b26b"/><path d="M16 26l1.5-12 8 7zM48 26l-1.5-12-8 7z" fill="#ffb6c8"/><circle cx="32" cy="37" r="20" fill="#f6b26b"/><path d="M26 19l2 6M32 18v6M38 19l-2 6" stroke="#d9893a" stroke-width="2.4" stroke-linecap="round"/>${EYES(36)}${CHEEK(42)}<path d="M30.5 41h3l-1.5 1.8z" fill="#e8577f"/>${SMILE(43.5)}<path d="M12 40h8M12 44l8-1.5M52 40h-8M52 44l-8-1.5" stroke="#2a2238" stroke-width="1.2" stroke-linecap="round"/>`],
+  bear:['小熊',`<circle cx="15" cy="18" r="8" fill="#b07a4f"/><circle cx="49" cy="18" r="8" fill="#b07a4f"/><circle cx="15" cy="18" r="4" fill="#e8c4a0"/><circle cx="49" cy="18" r="4" fill="#e8c4a0"/><circle cx="32" cy="36" r="21" fill="#b07a4f"/><ellipse cx="32" cy="44" rx="9" ry="7" fill="#e8c4a0"/>${EYES(34)}<ellipse cx="32" cy="41" rx="3.4" ry="2.4" fill="#2a2238"/>${SMILE(45)}${CHEEK(42,15)}`],
+  panda:['熊貓',`<circle cx="15" cy="17" r="8" fill="#2a2238"/><circle cx="49" cy="17" r="8" fill="#2a2238"/><circle cx="32" cy="36" r="21" fill="#fff" stroke="#e1e1ea" stroke-width="1.5"/><ellipse cx="23" cy="35" rx="6" ry="7.5" fill="#2a2238" transform="rotate(-20 23 35)"/><ellipse cx="41" cy="35" rx="6" ry="7.5" fill="#2a2238" transform="rotate(20 41 35)"/><circle cx="24" cy="35" r="2.6" fill="#fff"/><circle cx="40" cy="35" r="2.6" fill="#fff"/><ellipse cx="32" cy="43" rx="3.2" ry="2.2" fill="#2a2238"/>${SMILE(46)}${CHEEK(45,16)}`],
+  chick:['小雞',`<path d="M30 14q2-8 4 0M33 14q4-7 5 1" stroke="#f4b400" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="32" cy="36" r="21" fill="#ffd93b"/>${EYES(33)}<path d="M27 39h10l-5 6z" fill="#f08a3c"/>${CHEEK(40,15)}`],
+  frog:['青蛙',`<circle cx="21" cy="20" r="9" fill="#7bd389"/><circle cx="43" cy="20" r="9" fill="#7bd389"/><circle cx="21" cy="20" r="5.5" fill="#fff"/><circle cx="43" cy="20" r="5.5" fill="#fff"/><circle cx="21" cy="21" r="3.2" fill="#2a2238"/><circle cx="43" cy="21" r="3.2" fill="#2a2238"/><ellipse cx="32" cy="40" rx="22" ry="17" fill="#7bd389"/><path d="M22 42q10 8 20 0" stroke="#2a2238" stroke-width="2.2" fill="none" stroke-linecap="round"/>${CHEEK(40,16)}`],
+  pig:['小豬',`<path d="M14 24L16 9l11 9zM50 24L48 9L37 18z" fill="#f7a8b8"/><circle cx="32" cy="37" r="20" fill="#f7a8b8"/>${EYES(32,9)}<ellipse cx="32" cy="42" rx="8" ry="5.5" fill="#ff8fa8"/><ellipse cx="29" cy="42" rx="1.6" ry="2.2" fill="#c4506d"/><ellipse cx="35" cy="42" rx="1.6" ry="2.2" fill="#c4506d"/>${CHEEK(40,16)}`],
+  fox:['狐狸',`<path d="M12 30L14 6l15 14zM52 30L50 6L35 20z" fill="#f08a3c"/><path d="M16 25l1-13 8 7zM48 25l-1-13-8 7z" fill="#2a2238" opacity=".75"/><path d="M11 30q21-22 42 0q0 22-21 26q-21-4-21-26z" fill="#f08a3c"/><path d="M14 36q10 2 18 18q8-16 18-18q-2 14-18 20q-16-6-18-20z" fill="#fff"/>${EYES(35)}<ellipse cx="32" cy="45" rx="3" ry="2.2" fill="#2a2238"/>`],
+  dog:['小狗',`<circle cx="32" cy="36" r="20" fill="#e8c89a"/><ellipse cx="14" cy="32" rx="7" ry="14" fill="#9a6a44" transform="rotate(15 14 32)"/><ellipse cx="50" cy="32" rx="7" ry="14" fill="#9a6a44" transform="rotate(-15 50 32)"/><circle cx="40" cy="31" r="6" fill="#fff" opacity=".6"/>${EYES(34)}<ellipse cx="32" cy="41" rx="3.6" ry="2.6" fill="#2a2238"/><path d="M32 43.5v2M32 45.5q-3 2.5-5 0M32 45.5q3 2.5 5 0" stroke="#2a2238" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M30 47.5q2 4 4 0z" fill="#ff6f8a"/>`],
+  mouse:['小老鼠',`<circle cx="15" cy="19" r="11" fill="#c9c9d6"/><circle cx="49" cy="19" r="11" fill="#c9c9d6"/><circle cx="15" cy="19" r="6.5" fill="#ffc0d0"/><circle cx="49" cy="19" r="6.5" fill="#ffc0d0"/><circle cx="32" cy="38" r="18" fill="#c9c9d6"/>${EYES(36)}<circle cx="32" cy="42" r="2.4" fill="#ff8fa8"/>${SMILE(44.5)}${CHEEK(43,14)}`],
+  penguin:['企鵝',`<circle cx="32" cy="35" r="22" fill="#2f3550"/><path d="M32 22q-14 0-14 14q0 15 14 18q14-3 14-18q0-14-14-14z" fill="#fff"/>${EYES(34,6)}<path d="M28.5 39h7l-3.5 4z" fill="#f4a300"/>${CHEEK(42,11)}`]
+};
+const ANKEYS=Object.keys(ANIMALS);
+const animal=(k,size)=>`<svg class="ani" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${(ANIMALS[k]||ANIMALS.bunny)[1]}</svg>`;
+const icoOf=i=>cfg.icons&&cfg.icons[i]&&ANIMALS[cfg.icons[i]]?cfg.icons[i]:ANKEYS[i%ANKEYS.length];
+const icoByName=name=>{for(let i=0;i<6;i++)if(nm(i)===name)return icoOf(i);return null};
+
+/* ---------- 音效 ---------- */
+let ac=null;
+const SEQ={ok:[[660,.08],[990,.14]],bad:[[160,.18]],late:[[320,.14],[220,.22]],tick:[[520,.1]],go:[[880,.3]],win:[[523,.12],[659,.12],[784,.12],[1047,.35]]};
+function snd(t){if(!cfg.sound||!ac)return;try{let at=ac.currentTime;for(const[f,d]of SEQ[t]){const o=ac.createOscillator(),g=ac.createGain();o.type=t==='bad'?'square':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.16,at);g.gain.exponentialRampToValueAtTime(.001,at+d);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+d);at+=d*.9}}catch(e){}}
+const audio=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
+
+/* ---------- 各組區塊（數字鍵排法同計算機）---------- */
+const KEYS={phone:[1,2,3,4,5,6,7,8,9,'清除',0,'⌫'],calc:[7,8,9,4,5,6,1,2,3,'清除',0,'⌫']};
+const XSVG='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#fff"/><path d="M29 29L71 71M71 29L29 71" stroke="#e01b1b" stroke-width="15" stroke-linecap="round"/></svg>';
+const arena=$('#arena');
+let sides=[],game=null;
+function build(){
+  arena.dataset.k=PK();
+  arena.innerHTML=Array.from({length:PK()},(_,i)=>`<section class="side" data-i="${i}" style="--c:${COLORS[i]}" aria-label="${esc(nm(i))}"><div class="in">
+    <div class="info"><div class="top"><b class="tn"></b><span class="tr"><span class="rk"></span><span class="sc">0</span></span></div>
+    <div class="bar"><i></i></div><div class="meta"><span class="pg"></span><span class="tm"></span></div>
+    <div class="q">? × ?</div><div class="ans"></div></div>
+    <div class="pad">${(KEYS[cfg.pad]||KEYS.phone).map(v=>`<button type="button" data-v="${v}"${typeof v==='string'?' class="sm"':''} aria-label="${v==='⌫'?'刪除':v}">${v}</button>`).join('')}</div>
+  </div><div class="x" aria-hidden="true">${XSVG}</div></section>`).join('')+(PK()===5?'<div class="filler">加油！<br>算得又快又對</div>':'');
+  sides=[...arena.querySelectorAll('.side')].map((el,i)=>({i,el,rk:el.querySelector('.rk'),tn:el.querySelector('.tn'),sc:el.querySelector('.sc'),bar:el.querySelector('.bar'),bi:el.querySelector('.bar i'),pg:el.querySelector('.pg'),tm:el.querySelector('.tm'),q:el.querySelector('.q'),ans:el.querySelector('.ans'),x:el.querySelector('.x')}));
+  sides.forEach(s=>{s.tn.innerHTML=`<span class="tico">${animal(icoOf(s.i),'100%')}</span><span class="tnm">${esc(nm(s.i))}</span>`;s.pg.textContent='等老師開始'});
+}
+/* 防止小朋友長按或誤觸時跳出右鍵選單（輸入框除外，保留貼上功能） */
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,select'))e.preventDefault()});
+arena.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.pad button');if(!b)return;e.preventDefault();
+  b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),120);
+  press(sides[+b.closest('.side').dataset.i],b.dataset.v);
+});
+
+/* 一套題目：每一組拿到一樣的題目，只是順序不同 */
+const deckKey=()=>`${cfg.tables.join(',')}|${cfg.from}|${cfg.n}|${cfg.legs}|${cfg.end}|${cfg.relayOn}`;
+const shuffle=a=>{const p=a.slice();for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p};
+function deckSize(mode){
+  const pool=cfg.tables.length*(10-cfg.from);
+  if(mode==='fixed'||mode==='race')return cfg.n;
+  if(mode==='legs'&&!RT())return cfg.legs;
+  return Math.max(pool,10);
+}
+function makeDeck(size){
+  const pool=[];for(const a of cfg.tables)for(let b=cfg.from;b<=9;b++)pool.push([a,b]);
+  const out=[];while(out.length<size)out.push(...shuffle(pool));
+  return out.slice(0,size);
+}
+function fromDeck(len,deck){
+  const out=[];let last='';
+  while(out.length<len){for(const q of shuffle(deck)){if(out.length>=len)break;if(q.join()===last&&deck.length>1){out.push(q);continue}out.push(q);last=q.join()}}
+  return out;
+}
+function makeQs(len){
+  const pool=[];for(const a of cfg.tables)for(let b=cfg.from;b<=9;b++)pool.push([a,b]);
+  const out=[];let last='';
+  while(out.length<len){
+    const p=pool.slice();for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
+    for(const q of p){if(out.length>=len)break;if(q.join()===last&&pool.length>1)continue;out.push(q);last=q.join()}
+  }
+  return out;
+}
+function derive(){
+  if(cfg.type==='indiv'||cfg.type==='solo'){}
+  if(cfg.type==='relay'){cfg.end='relay';
+    if(cfg.win==='speed'&&cfg.relayOn==='time')cfg.relayOn='tries';
+    if(cfg.win==='score'&&cfg.relayOn==='until')cfg.relayOn='tries';}
+  else{if(cfg.win==='speed')cfg.limit='time';cfg.end=cfg.limit==='time'?'time':'fixed'}
+}
+const legsMode=()=>cfg.end==='relay';
+const RT=()=>legsMode()&&cfg.relayOn==='time';
+const effSec=()=>legsMode()?(cfg.relayOn==='tries'?cfg.sec:0):cfg.sec;
+const effTries=()=>legsMode()?(cfg.relayOn==='tries'?Math.max(1,cfg.tries||1):Infinity):(cfg.wrong==='skip'?1:(cfg.tries||Infinity));
+const byTime=()=>cfg.win==='speed';
+const SC=()=>byTime()?{ok:1,bad:0,r:[0,0,0]}:{ok:cfg.ptsOk,bad:cfg.ptsBad,r:[cfg.r1,cfg.r2,cfg.r3]};
+const ruleText=()=>cfg.type==='practice'?(cfg.end==='time'?`限時 ${fmt(cfg.dur*60000)}，答對越多分越高`:`練習 ${cfg.n} 題，依得分計分`):RT()?`接力 ${cfg.legs} 棒，每人 ${cfg.legSec} 秒，總分高的組獲勝`:legsMode()&&cfg.win==='score'?`接力 ${cfg.legs} 棒，總分高的組獲勝`:legsMode()?`接力 ${cfg.legs} 棒，最快跑完的組獲勝`:cfg.end==='race'?`先答對 ${cfg.n} 題的組獲勝`:cfg.end==='fixed'?`每組 ${cfg.n} 題，比分數`:`限時 ${fmt(cfg.dur*60000)}，${byTime()?'答對最多題獲勝':'比分數'}`;
+const who=s=>((s.leg-1)%Math.max(1,cfg.ppl))+1;
+const progress=s=>game.mode==='legs'?`第 ${s.leg} / ${cfg.legs} 棒・${who(s)} 號・對 ${s.c}`:(game.mode==='race'?`答對 ${s.c} / ${cfg.n}`:game.mode==='fixed'?`第 ${Math.min(s.idx+1,cfg.n)} / ${cfg.n} 題`:`第 ${s.idx+1} 題`);
+
+function startGame(){
+  derive();cfg.legs=cfg.ppl;build();audio();
+  game={tour:cfg.type==='indiv'&&tour?tour.stage:null,on:false,paused:false,over:false,mode:legsMode()?'legs':cfg.end,rt:RT(),rs:legsMode()&&cfg.win==='score'};
+  const len=game.mode==='fixed'?cfg.n:game.mode==='race'?cfg.n+300:400;
+  let deck=null;
+  if(cfg.qmode==='same'){
+    const size=deckSize(game.mode);
+    if(game.tour&&tour){if(!tour.deck||tour.deck.length!==size||tour.deckKey!==deckKey())tour.deck=makeDeck(size),tour.deckKey=deckKey();deck=tour.deck}
+    else deck=makeDeck(size);
+  }
+  sides.forEach(s=>{Object.assign(s,{name:nm(s.i),qs:deck?fromDeck(len,deck):makeQs(len),idx:0,pts:0,c:0,w:0,miss:0,inp:'',st:'wait',done:false,fin:null,leg:1,ld:0});s.el.classList.remove('relay');s.pg.textContent=ruleText();s.bar.style.visibility=(effSec()||RT())?'':'hidden'});
+  const ck=$('#clock');ck.hidden=false;ck.className='clock';ck.textContent=game.mode==='time'?fmt(cfg.dur*60000):'0:00';
+  $('#bPause').hidden=false;$('#bStop').hidden=false;$('#bSet').disabled=true;$('#bGo').disabled=true;$('#bScore').hidden=true;
+  const cd=$('#cd');cd.className='cd open';let n=cfg.cdSec;
+  const step=()=>{if(!game)return;
+    if(n>0){cd.textContent=n;snd('tick');n--;setTimeout(step,1000)}
+    else{cd.textContent='開始！';snd('go');setTimeout(()=>{if(!game)return;cd.className='cd';game.on=true;game.t0=performance.now();if(game.mode==='time')game.end=game.t0+cfg.dur*60000;if(RT())sides.forEach(s=>s.legEnd=game.t0+cfg.legSec*1000);sides.forEach(load)},500)}};
+  step();
+}
+
+function load(s){
+  const q=s.qs[s.idx];s.inp='';s.st='play';s.tr=0;
+  s.deadline=effSec()?(game.paused?game.pt:performance.now())+effSec()*1000:Infinity;
+  s.q.textContent=`${q[0]} × ${q[1]}`;s.ans.className='ans';s.ans.textContent='';
+  s.pg.textContent=progress(s);s.bar.classList.remove('warn');s.tm.textContent='';
+}
+
+function flashX(s){s.x.classList.remove('on');void s.x.offsetWidth;s.x.classList.add('on');clearTimeout(s.xt);s.xt=setTimeout(()=>s.x.classList.remove('on'),650)}
+
+function press(s,v){
+  if(!s||!game||!game.on||game.over||game.paused||s.st!=='play')return;
+  if(v==='清除'){s.inp='';s.ans.textContent='';return}
+  if(v==='⌫'){s.inp=s.inp.slice(0,-1);s.ans.textContent=s.inp;return}
+  const q=s.qs[s.idx],ans=String(q[0]*q[1]);
+  s.inp+=v;s.ans.textContent=s.inp;
+  if(s.inp.length<ans.length)return;
+  if(s.inp===ans){
+    s.c++;s.pts+=SC().ok;s.sc.textContent=s.pts;
+    s.st='frozen';s.ans.className='ans good';snd('ok');
+    if(game.mode==='race'){s.pg.textContent=progress(s);if(s.c>=cfg.n){finish(s);return}}
+    setTimeout(()=>after(s,true),450);
+  }else{
+    s.w++;s.pts=Math.max(0,s.pts-SC().bad);s.sc.textContent=s.pts;
+    flashX(s);snd('bad');
+    s.tr++;
+    const lim=effTries();
+    if(s.tr>=lim){s.st='frozen';s.pg.textContent=progress(s);s.ans.className='ans late';s.ans.textContent=`答錯！答案 ${ans}`;setTimeout(()=>after(s,false),1200)}
+    else{s.st='hold';s.ans.className='ans bad';if(lim!==Infinity)s.pg.textContent=`${progress(s)}・還有 ${lim-s.tr} 次`;
+      setTimeout(()=>{if(s.st!=='hold')return;s.inp='';s.ans.className='ans';s.ans.textContent='';s.st='play'},450)}
+  }
+}
+
+function timeout(s){
+  const q=s.qs[s.idx];s.st='frozen';s.miss++;
+  s.ans.className='ans late';s.ans.textContent=`時間到！答案 ${q[0]*q[1]}`;s.bi.style.width='0%';s.tm.textContent='0 秒';snd('late');
+  setTimeout(()=>after(s,false),1300);
+}
+
+/* 一題結束：接力賽就先換人，否則直接下一題 */
+function after(s,ok){
+  if(!game||!game.on||game.over||s.st==='relay'||s.st==='done')return;
+  if(game.mode==='legs'){
+    if(game.rt||!(ok||cfg.relayOn==='tries')){next(s);return}
+    s.ld++;
+    if(s.ld>=cfg.legs){if(game.rs)doneAll(s);else finish(s);return}
+    relay(s);return;
+  }
+  next(s);
+}
+function endLeg(s){
+  s.ld++;
+  if(s.ld>=cfg.legs){doneAll(s);return}
+  snd('late');relay(s);
+}
+function doneAll(s){
+  {
+    s.done=true;s.st='done';s.fin=performance.now()-game.t0;s.el.classList.remove('relay');s.el.classList.add('done');
+    s.q.textContent='跑完了！';s.ans.className='ans';s.ans.textContent=game.rs?`得 ${s.pts} 分`:`答對 ${s.c} 題`;s.pg.textContent='等其他組…';s.tm.textContent='';s.bi.style.width='0%';
+    if(sides.every(x=>x.done)){game.over=true;setTimeout(endGame,900)}
+  }
+}
+function relay(s){
+  s.leg++;s.st='relay';s.el.classList.add('relay');
+  s.relayEnd=(game.paused?game.pt:performance.now())+cfg.relay*1000;
+  s.q.textContent='換人！';s.ans.className='ans swap';s.ans.textContent=cfg.relay;
+  s.pg.textContent=`第 ${s.leg} / ${cfg.legs} 棒・換 ${who(s)} 號上場`;s.tm.textContent='';s.bi.style.width='0%';s.bar.classList.remove('warn');
+}
+function next(s){
+  if(!game||!game.on||game.over)return;
+  s.idx++;
+  if(game.mode==='fixed'&&s.idx>=cfg.n){
+    s.done=true;s.st='done';s.fin=performance.now()-game.t0;s.el.classList.add('done');
+    s.q.textContent='完成！';s.ans.className='ans';s.ans.textContent=`得 ${s.pts} 分`;s.pg.textContent='等其他組…';s.tm.textContent='';s.bi.style.width='0%';
+    if(sides.every(x=>x.done)){game.over=true;setTimeout(endGame,800)}
+    return;
+  }
+  s.el.classList.remove('relay');load(s);
+}
+
+/* 分組賽：第一組答對指定題數，全部停止 */
+function finish(w){
+  w.fin=performance.now()-game.t0;
+  if(cfg.untilAll){
+    const order=sides.filter(x=>x.fin!=null).length;
+    w.done=true;w.st='done';w.el.classList.remove('relay');w.el.classList.add('done');
+    w.q.textContent=`第 ${order} 名！`;w.ans.className='ans good';w.ans.textContent=fmt(w.fin);
+    w.pg.textContent=game.mode==='legs'?'跑完了，等其他組…':'完成，等其他組…';w.tm.textContent='';w.bi.style.width='0%';w.bar.classList.remove('warn');
+    snd(order===1?'win':'ok');
+    if(sides.every(x=>x.fin!=null)){game.over=true;setTimeout(endGame,1400)}
+    return;
+  }
+  game.over=true;
+  for(const s of sides){s.st='done';s.el.classList.remove('relay');s.tm.textContent='';s.bar.classList.remove('warn');if(s!==w)s.el.classList.add('done')}
+  w.q.textContent=game.mode==='legs'?'跑完了！':'完成！';w.ans.className='ans good';w.ans.textContent=fmt(w.fin);snd('win');
+  setTimeout(endGame,1400);
+}
+
+/* 即時名次：依目前成績排序（race 模式先完成者優先），同分同名次 */
+function updRank(){
+  if(!game||!game.on||sides.length<2)return;
+  const key=s=>game.mode==='race'?[s.fin==null?1:0,s.fin??0,-s.pts,-s.c]:[-s.pts,-s.c];
+  const cmp=(a,b)=>{const x=key(a),y=key(b);for(let i=0;i<x.length;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0};
+  sides.forEach(s=>{
+    const r=1+sides.filter(o=>cmp(o,s)<0).length;
+    const txt=(r===1&&cfg.type!=='practice'?'👑 ':'')+`第${r}名`;
+    if(s.rk.textContent!==txt){s.rk.textContent=txt}
+    s.rk.classList.toggle('r1',r===1);
+  });
+}
+function tick(){
+  updRank();
+  if(game&&game.on&&!game.paused&&!game.over){
+    const now=performance.now(),ck=$('#clock');
+    if(game.mode==='time'){const left=Math.max(0,game.end-now);ck.textContent=fmt(left);ck.classList.toggle('warn',left<10000);if(left<=0){game.over=true;sides.forEach(s=>{s.st='done';s.el.classList.remove('relay')});endGame();requestAnimationFrame(tick);return}}
+    else ck.textContent=fmt(now-game.t0);
+    for(const s of sides){
+      if(s.st!=='relay')continue;
+      const r=s.relayEnd-now;
+      if(r<=0){if(game.rt)s.legEnd=now+cfg.legSec*1000;next(s)}else{const t=String(Math.ceil(r/1000));if(s.ans.textContent!==t){s.ans.textContent=t;snd('tick')}}
+    }
+    if(game.rt)for(const s of sides){
+      if(s.st!=='play'&&s.st!=='hold'&&s.st!=='frozen')continue;
+      const rem=Math.max(0,s.legEnd-now);
+      s.bi.style.width=(rem/(cfg.legSec*1000)*100)+'%';s.tm.textContent=`這棒剩 ${Math.ceil(rem/1000)} 秒`;s.bar.classList.toggle('warn',rem<5000);
+      if(rem<=0)endLeg(s);
+    }
+    const es=effSec();
+    if(es)for(const s of sides){
+      if(s.st!=='play'&&s.st!=='hold')continue;
+      const rem=Math.max(0,s.deadline-now);
+      s.bi.style.width=(rem/(es*1000)*100)+'%';
+      s.tm.textContent=Math.ceil(rem/1000)+' 秒';
+      s.bar.classList.toggle('warn',rem<3000);
+      if(rem<=0)timeout(s);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+function pause(){
+  if(!game||!game.on||game.over)return;
+  const cd=$('#cd');
+  if(!game.paused){game.paused=true;game.pt=performance.now();cd.className='cd open small';cd.textContent='暫停中・點一下繼續';$('#bPause').textContent='繼續'}
+  else{const d=performance.now()-game.pt;sides.forEach(s=>{if(s.deadline)s.deadline+=d;if(s.relayEnd)s.relayEnd+=d;if(s.legEnd)s.legEnd+=d});if(game.t0)game.t0+=d;if(game.end)game.end+=d;game.paused=false;cd.className='cd';$('#bPause').textContent='暫停'}
+}
+$('#bPause').addEventListener('click',pause);
+$('#cd').addEventListener('click',()=>{if(game&&game.paused)pause()});
+addEventListener('keydown',e=>{if(e.code==='Space'&&game&&game.on&&!document.querySelector('.modal.open')){e.preventDefault();pause()}});
+
+function confirm2(btn,label,fn){
+  if(btn.dataset.arm){delete btn.dataset.arm;btn.textContent=btn.dataset.orig;fn();return}
+  btn.dataset.orig=btn.textContent;btn.dataset.arm=1;btn.textContent=label;
+  setTimeout(()=>{if(btn.isConnected&&btn.dataset.arm){delete btn.dataset.arm;btn.textContent=btn.dataset.orig}},3000);
+}
+$('#bStop').addEventListener('click',()=>{if(!game)return;if(game.paused)pause();if(game.on){game.over=true;endGame()}else{game=null;afterGame();build()}});
+
+function afterGame(){$('#clock').hidden=true;$('#bPause').hidden=true;$('#bPause').textContent='暫停';$('#bStop').hidden=true;$('#bSet').disabled=false;$('#bGo').disabled=false;$('#bScore').hidden=!(cfg.series||inTour()||cfg.type==='practice');$('#bScore').textContent=cfg.type==='practice'?'練習紀錄':'總成績';$('#cd').className='cd'}
+
+/* ---------- 結算 ---------- */
+/* ---------- 個人練習：歷次成績紀錄（存在這台瀏覽器） ---------- */
+const PH_KEY='mul99-practice-hist';
+const phLoad=()=>{try{const a=JSON.parse(localStorage.getItem(PH_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}};
+const phSave=a=>{try{localStorage.setItem(PH_KEY,JSON.stringify(a.slice(-200)))}catch(e){}};
+const phSetting=()=>(cfg.limit==='time'?`限時 ${fmt(cfg.dur*60000)}`:`${cfg.n} 題`)+'・乘法 '+cfg.tables.join('、')+(cfg.from===2?'（從 ×2 起）':'');
+const phRecord=s=>{const a=phLoad();const tried=s.idx,acc=tried?Math.round(s.c/tried*100):0;
+  a.push({t:Date.now(),who:cfg.pWho||'',set:phSetting(),c:s.c,tried,acc,pts:s.pts,w:s.w,miss:s.miss,ok:cfg.ptsOk,bad:cfg.ptsBad,sec:effSec()||0,mode:cfg.limit==='time'?'限時':'題數'});phSave(a);return a};
+const phTable=a=>{
+  if(!a.length)return '<p class="sub">還沒有練習紀錄。練習結束後會自動記下來。</p>';
+  const shown=a.filter(r=>!cfg.pWho||(r.who||'')===cfg.pWho);
+  if(!shown.length)return `<p class="sub">「${esc(cfg.pWho)}」還沒有紀錄。</p>`;
+  const last=shown[shown.length-1];
+  const prevSame=shown.slice(0,-1).reverse().find(x=>x.set===last.set&&x.who===last.who);
+  const summary=prevSame?`<p class="sumline">${last.who?esc(last.who)+'：':''}和上一次同設定相比，正確率 ${prevSame.acc}% → ${last.acc}%，${last.acc>prevSame.acc?'進步了 👍':last.acc<prevSame.acc?'這次稍微退步，再加油！':'維持住了'}。</p>`:'<p class="sub">同樣設定再練一次，就能看到進步的情形。</p>';
+  const R=shown.slice(-15),W=560,HH=160,pd=28;
+  const X=i=>pd+i*(W-2*pd)/Math.max(1,R.length-1),Y=v=>HH-pd-v/100*(HH-2*pd);
+  const chart=R.length>1?`<svg viewBox="0 0 ${W} ${HH}" width="100%" role="img" aria-label="正確率趨勢"><line x1="${pd}" y1="${Y(0)}" x2="${W-pd}" y2="${Y(0)}" stroke="currentColor" opacity=".3"/><polyline points="${R.map((r,i)=>X(i)+','+Y(r.acc)).join(' ')}" fill="none" stroke="#2d6fe0" stroke-width="3"/>${R.map((r,i)=>`<circle cx="${X(i)}" cy="${Y(r.acc)}" r="4" fill="#2d6fe0"/><text x="${X(i)}" y="${Y(r.acc)-9}" font-size="12" text-anchor="middle" fill="currentColor">${r.acc}%</text>`).join('')}</svg>`:'';
+  const rows=shown.map((r,i)=>{
+    const prev=shown.slice(0,i).reverse().find(x=>x.set===r.set&&x.who===r.who);
+    const prog=prev?(r.acc>prev.acc?'▲ 進步':r.acc<prev.acc?'▼ 退步':'＝ 持平'):'—';
+    const when=new Date(r.t).toLocaleString('zh-TW',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    return `<tr><td data-l="時間">${when}</td><td data-l="練習者">${esc(r.who||'—')}</td><td data-l="設定">${esc(r.set)}</td><td data-l="答對">${r.c} / ${r.tried}</td><td data-l="正確率">${r.acc}%</td><td data-l="比賽方式">${r.mode||'—'}</td><td data-l="計分">${r.ok!=null?`答對+${r.ok}・答錯−${r.bad}`:'—'}</td><td data-l="每題秒數">${r.sec!=null?(r.sec?`${r.sec} 秒`:'不限時'):'—'}</td><td data-l="答錯次數">${r.w!=null?r.w:'—'}</td><td data-l="逾時">${r.miss!=null?r.miss:'—'}</td><td data-l="分數">${r.pts}</td><td data-l="和上次同設定比">${prog}</td></tr>`;
+  }).reverse().join('');
+  return `${summary}${chart}<table class="stack"><thead><tr><th>時間</th><th>練習者</th><th>設定</th><th>答對</th><th>正確率</th><th>比賽方式</th><th>計分</th><th>每題秒數</th><th>答錯次數</th><th>逾時</th><th>分數</th><th>和上次同設定比</th></tr></thead><tbody>${rows}</tbody></table>`;
+};
+function showPH(){
+  $('#tRes').textContent='練習紀錄';$('#resBody').innerHTML=phTable(phLoad());
+  $('#resSeries').innerHTML=phLoad().length?'<div class="row"><button type="button" class="btn lt" id="pClear">清除練習紀錄</button></div>':'';
+  $('#bUndo').hidden=true;$('#bSettle').hidden=true;openM('#mRes');
+}
+$('#resSeries').addEventListener('click',e=>{const b=e.target.closest('#pClear');if(!b)return;confirm2(b,'確定清除全部紀錄？再按一次',()=>{phSave([]);showPH()})});
+
+/* 作業連結：老師把練習設定編進網址，家長打開後自動套用 */
+function makeHW(){
+  const o={};for(const k of [...RULES,'pad'])o[k]=cfg[k];
+  const enc=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
+  const url=location.href.split('?')[0].split('#')[0]+'?hw='+enc;
+  $('#hwOut').innerHTML=`<p class="sumline">已產生作業連結（已嘗試複製）。把它傳給家長，家長打開後設定會自動套用，填好名字就能開始練習。</p><textarea id="hwText" readonly rows="3" style="width:100%">${url}</textarea>`;
+  try{navigator.clipboard&&navigator.clipboard.writeText(url).catch(()=>{})}catch(e){}
+  $('#hwText').focus();$('#hwText').select();
+}
+function endGame(){
+  if(!game||!game.on)return;
+  game.on=false;afterGame();
+  const mode=game.mode;
+  const rt=game.rs;
+  const key=s=>mode==='legs'&&rt?[-s.pts,-s.c,s.fin==null?1e12:s.fin]:mode==='legs'?[s.fin==null?1:0,s.fin==null?-s.ld:s.fin,-s.pts,-s.c]:mode==='race'?[s.fin==null?1:0,s.fin==null?0:s.fin,-s.pts,-s.c]:mode==='fixed'?[-s.pts,s.fin==null?1e12:s.fin,-s.c]:[-s.pts,-s.c];
+  const cmp=(a,b)=>{const x=key(a),y=key(b);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]-y[i];return 0};
+  const rank=sides.slice().sort(cmp);
+  rank.forEach((s,i)=>{s.place=i&&cmp(s,rank[i-1])===0?rank[i-1].place:i+1});
+  const scored=s=>s.pts>0||((mode==='race'||(mode==='legs'&&!rt))&&s.fin!=null);
+  const bon=SC().r;
+  rank.forEach(s=>{s.bonus=scored(s)?(bon[s.place-1]||0):0;s.total=s.pts+s.bonus});
+  const winners=rank.filter(s=>s.place===1&&scored(s));
+  const banner=cfg.type==='practice'?'練習完成！':!winners.length?'這場大家都要再加油！':winners.length===1?`${esc(winners[0].name)} 獲勝！`:`${winners.map(s=>esc(s.name)).join('、')} 並列第一！`;
+  const hasBonus=bon.some(Boolean),showFin=mode!=='time';
+  $('#resBody').innerHTML=`<p class="cap">${esc(ruleText())}</p><p class="banner">${banner}</p><table class="stack"><thead><tr><th>名次</th><th>組別</th><th>答對</th><th>答錯</th><th>時間到</th>${showFin?'<th>完成時間</th>':''}<th>本場得分</th></tr></thead><tbody>${rank.map(s=>`<tr${winners.includes(s)?' class="top1"':''}><td>${s.place}</td><td><span class="rname">${animal(icoOf(s.i),28)}${winners.includes(s)&&cfg.type!=='practice'?'👑 ':''}${esc(s.name)}</span></td><td>${s.c}</td><td>${s.w}</td><td>${s.miss}</td>${showFin?`<td>${s.fin==null?(mode==='legs'?`跑完 ${s.ld} 棒`:'未完成'):fmt(s.fin)}</td>`:''}<td><b>${s.total}</b>${hasBonus&&s.bonus?` <small>（含名次加分 ${s.bonus}）</small>`:''}</td></tr>`).join('')}</tbody></table>`;
+  if(game.tour){
+    recordTour(rank);
+    $('#tRes').textContent=game.tour==='final'?'決賽結果':`第 ${tour.lastHeat+1} / ${tour.heats.length} 輪結果`;
+    drawTour();game=null;openM('#mRes');snd('win');return;
+  }
+  if(cfg.type==='practice'){
+    const a=phRecord(sides[0]);game=null;
+    $('#tRes').textContent='練習完成！';$('#bUndo').hidden=true;$('#bSettle').hidden=true;
+    $('#resSeries').innerHTML=`<h3>歷次成績比較</h3>${phTable(a)}${a.length?'<div class="row"><button type="button" class="btn lt" id="pClear">清除練習紀錄</button></div>':''}`;
+    openM('#mRes');snd('win');return;
+  }
+  if(cfg.series){
+    lastAdd=rank.map(s=>({name:s.name,pts:s.total,c:s.c,win:winners.includes(s)}));
+    for(const a of lastAdd){const t=series.tot[a.name]||(series.tot[a.name]={pts:0,c:0,w:0,r:0});t.pts+=a.pts;t.c+=a.c;t.r++;if(a.win)t.w++}
+    series.rounds++;save();
+    $('#tRes').textContent=cfg.ppl>1?`第 ${series.rounds} / ${cfg.ppl} 輪結果`:`第 ${series.rounds} 輪結果`;
+  }else{lastAdd=null;$('#tRes').textContent='比賽結果'}
+  drawSeries(cfg.series&&cfg.ppl>1&&series.rounds>=cfg.ppl?`每組 ${cfg.ppl} 位小朋友都上場過了，可以按「結算總成績」公布總冠軍。`:cfg.series&&cfg.ppl>1?`下一輪請各組換第 ${series.rounds%cfg.ppl+1} 號上場。`:'');
+  game=null;openM('#mRes');snd('win');
+}
+
+function seriesRows(){
+  const names=[...new Set([...Array.from({length:cfg.k},(_,i)=>nm(i)),...Object.keys(series.tot)])];
+  const rows=names.map(g=>({g,...(series.tot[g]||{pts:0,c:0,w:0,r:0})})).filter(r=>r.r>0||Array.from({length:cfg.k},(_,i)=>nm(i)).includes(r.g)).sort((a,b)=>b.pts-a.pts||b.c-a.c);
+  rows.forEach((r,i)=>{r.place=i&&rows[i-1].pts===r.pts&&rows[i-1].c===r.c?rows[i-1].place:i+1});
+  return rows;
+}
+function seriesTable(){
+  const rows=seriesRows();
+  return `<table class="stack"><thead><tr><th>名次</th><th>組別</th><th>總分</th><th>總答對</th><th>上場輪數</th><th>第一名次數</th></tr></thead><tbody>${rows.map(r=>`<tr${r.place===1&&r.pts>0?' class="top1"':''}><td>${r.place}</td><td><span class="rname">${icoByName(r.g)?animal(icoByName(r.g),28):''}${esc(r.g)}</span></td><td><b>${r.pts}</b></td><td>${r.c}</td><td>${r.r}</td><td>${r.w}</td></tr>`).join('')}</tbody></table>`;
+}
+function recordTour(rank){
+  const key=game.tour==='final'?'fr':'r';
+  for(const s of rank){const p=tour.players[heat[s.i]];if(p)p[key]={pts:s.total,c:s.c,w:s.w,miss:s.miss,fin:s.fin}}
+  if(game.tour==='final'){tour.stage='done';tour.lastHeat='final'}
+  else{tour.lastHeat=tour.cur;tour.cur++;if(tour.cur>=tour.heats.length)tour.stage='ranked'}
+  save();
+}
+function tourCmp(key){
+  const sp=cfg.win==='speed';
+  const k=p=>{const r=p[key];return sp?[r.fin==null?1:0,r.fin==null?0:r.fin,-r.c,-r.pts]:[-r.pts,-r.c,r.fin==null?1e12:r.fin]};
+  return (a,b)=>{const x=k(a),y=k(b);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]-y[i];return 0};
+}
+function tourRank(key='r'){
+  const done=tour.players.filter(p=>p[key]);const cmp=tourCmp(key);
+  done.sort(cmp);done.forEach((p,i)=>{p.place=i&&cmp(p,done[i-1])===0?done[i-1].place:i+1});
+  return done;
+}
+function tourTable(list,key='r'){
+  const sp=cfg.win==='speed';
+  return `<table class="stack"><thead><tr><th>名次</th><th>選手</th><th>答對</th><th>${sp?'完成時間':'得分'}</th>${key==='r'?'<th>第幾輪</th>':''}</tr></thead><tbody>${list.map(p=>`<tr${p.place===1?' class="top1"':''}><td>${p.place}</td><td>${esc(pLabel(p))}</td><td>${p[key].c}</td><td>${sp?(p[key].fin==null?'未完成':fmt(p[key].fin)):`<b>${p[key].pts}</b>`}</td>${key==='r'?`<td>${tour.heats.findIndex(h=>h.includes(tour.players.indexOf(p)))+1}</td>`:''}</tr>`).join('')}</tbody></table>`;
+}
+function drawTour(msg=''){
+  const R=tour.heats.length,ranked=tourRank('r'),left=tour.players.length-ranked.length;
+  let html=msg?`<p class="sumline">${msg}</p>`:'';
+  if(tour.stage==='done'){
+    const f=tourRank('fr');
+    html+=`<h3>決賽名次</h3>${f.slice(0,3).map(p=>`<p class="banner" style="font-size:22px;margin:2px 0">第 ${p.place} 名：${esc(pLabel(p))}</p>`).join('')}${tourTable(f,'fr')}`;
+  }
+  html+=`<h3>全班排行（預賽 ${R-(tour.stage==='heats'?R-tour.cur:0)} / ${R} 輪）</h3>${left&&tour.stage==='heats'?`<p class="sub">還有 ${left} 位小朋友還沒上場。</p>`:''}${tourTable(ranked,'r')}`;
+  $('#resSeries').innerHTML=html;
+  $('#bUndo').hidden=tour.lastHeat==null;$('#bUndo').textContent=tour.lastHeat==='final'?'決賽重比':'這一輪重比';
+  const fk=Math.min(6,cfg.k);
+  $('#bSettle').hidden=!(tour.stage==='ranked'&&tour.players.length>fk);$('#bSettle').textContent=`前 ${fk} 名進決賽`;
+  $('#bAgain').hidden=false;
+  $('#bAgain').textContent=tour.stage==='heats'?`下一輪（第 ${tour.cur+1} / ${R} 輪）`:tour.stage==='ranked'?'完成，不比決賽':'開始新的個人賽';
+}
+function runTour(){
+  if(tour.stage==='heats')heat=tour.heats[tour.cur];
+  else if(tour.stage==='final')heat=tour.final;
+  else return;
+  closeM();startGame();
+}
+function drawSeries(msg){
+  const on=cfg.series;
+  $('#resSeries').innerHTML=on?`${msg?`<p class="sumline">${msg}</p>`:''}<h3>累積總成績（已比 ${series.rounds} 輪）</h3>${seriesTable()}`:'';
+  $('#bUndo').hidden=!on||!lastAdd;$('#bSettle').hidden=!on;
+  $('#bAgain').textContent=on?'下一輪（成績累積）':'再比一場';
+}
+$('#bUndo').addEventListener('click',e=>confirm2(e.currentTarget,'確定重比？再按一次',()=>{
+  if(inTour()&&tour.lastHeat!=null){
+    if(tour.lastHeat==='final'){tour.players.forEach(p=>delete p.fr);tour.stage='final'}
+    else{const h=tour.heats[tour.lastHeat];h.forEach(i=>delete tour.players[i].r);tour.cur=tour.lastHeat;tour.stage='heats'}
+    tour.lastHeat=null;save();runTour();return;
+  }
+  if(!lastAdd)return;
+  for(const a of lastAdd){const t=series.tot[a.name];if(!t)continue;t.pts-=a.pts;t.c-=a.c;t.r--;if(a.win)t.w--;if(t.r<=0)delete series.tot[a.name]}
+  series.rounds=Math.max(0,series.rounds-1);lastAdd=null;save();drawSeries('這一輪的成績已經取消，沒有算進總成績。');
+}));
+$('#bAgain').addEventListener('click',()=>{
+  if(inTour()){
+    if(tour.stage==='done'){tour=null;heat=null;save();build();openSettings();return}
+    if(tour.stage==='ranked'){tour.stage='done';tour.lastHeat=null;save();showTourBoard(true);return}
+    runTour();return;
+  }
+  closeM();startGame()});
+$('#bAdjust').addEventListener('click',openSettings);
+$('#bSettle').addEventListener('click',()=>{
+  if(inTour()){const fk=Math.min(6,cfg.k);tour.final=tourRank('r').slice(0,fk).map(p=>tour.players.indexOf(p));tour.stage='final';save();runTour();return}
+  showFinal(true)});
+function showTourBoard(settle){
+  const ranked=tourRank('r');
+  $('#tFin').textContent=settle?'全班成績':'個人賽排行';
+  const top=ranked.filter(p=>p.place===1);
+  $('#finBody').innerHTML=`${settle&&top.length?`<p class="banner">第一名：${top.map(p=>esc(pLabel(p))).join('、')}！</p>`:''}${tour.players.some(p=>p.fr)?`<h3>決賽名次</h3>${tourTable(tourRank('fr'),'fr')}`:''}<h3>預賽排行</h3>${tourTable(ranked,'r')}`;
+  $('#bFinClear').textContent='清除，開始新的個人賽';openM('#mFin');
+}
+
+function showFinal(settle){
+  const rows=seriesRows();
+  const champs=rows.filter(r=>r.place===1&&r.pts>0);
+  $('#tFin').textContent=settle?'總成績結算':'累積總成績';
+  $('#finBody').innerHTML=`<p class="cap">共比了 ${series.rounds} 輪</p>${settle&&champs.length?`<p class="banner">總冠軍：${champs.map(r=>esc(r.g)).join('、')}！</p>`:''}${seriesTable()}`;
+  openM('#mFin');if(settle&&champs.length)snd('win');
+}
+$('#bScore').addEventListener('click',()=>inTour()?showTourBoard(false):cfg.type==='practice'?showPH():showFinal(false));
+$('#bFinClose').addEventListener('click',closeM);
+$('#bFinClear').addEventListener('click',e=>confirm2(e.currentTarget,'確定清除？再按一次',()=>{if(inTour()){tour=null;heat=null;build()}else{series={rounds:0,tot:{}};lastAdd=null}save();openSettings()}));
+
+/* ---------- 設定 ---------- */
+function openM(id){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'));$(id).classList.add('open')}
+function closeM(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'))}
+function openSettings(){drawForm();$('#saveP').hidden=true;$('#err').textContent='';openM('#mSet')}
+
+const form=$('#form');
+let pickFor=null;
+/* 所有數字設定都限制在合理範圍內，避免出現負數或超出範圍的值 */
+const NUMLIM={cdSec:[1,30],classN:[2,60],ppl:[1,40],n:[1,99],legSec:[5,300],sec:[2,99],tries:[1,9],relay:[1,30],ptsOk:[0,99],ptsBad:[0,99],r1:[0,99],r2:[0,99],r3:[0,99]};
+function clampNums(){for(const k in NUMLIM){const [lo,hi]=NUMLIM[k];const v=Math.round(+cfg[k]);cfg[k]=Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):lo}}
+function drawForm(msg=''){
+  msg=msg||hwMsg;
+  clampNums();
+  $('#hwLink').hidden=cfg.type!=='practice';
+  derive();cfg.legs=cfg.ppl;
+  const chip=(k,v,label)=>`<button type="button" class="chip${cfg[k]===v?' on':''}" data-k="${k}" data-v="${v}">${label}</button>`;
+  const timeRow=()=>`<div class="row">${[1,2,3,5].map(v=>chip('dur',v,v+' 分鐘')).join('')}<label class="numf">自訂<input type="number" inputmode="numeric" id="durM" min="0" max="30" value="${Math.floor(cfg.dur)}">分</label><label class="numf"><input type="number" inputmode="numeric" id="durS" min="0" max="59" step="5" value="${Math.round((cfg.dur%1)*60)}">秒</label></div>`;
+  const num=(k,min,max,unit,pre='')=>`<label class="numf">${pre}<input type="number" inputmode="numeric" min="${min}" max="${max}" data-n="${k}" data-min="${min}" data-max="${max}" value="${cfg[k]}">${unit}</label>`;
+  const WRONG=()=>`<h3>答錯時</h3>
+
+  <div class="row">${chip('tries',3,'最多答 3 次')}${chip('tries',2,'最多答 2 次')}${chip('tries',1,'只能答 1 次')}${chip('tries',0,'不限次數')}</div>
+  <p class="sub">${cfg.tries===0?'答錯可以一直重答到時間到。答案只有一兩位數，不限次數容易變成亂猜。':`同一題最多答 ${cfg.tries} 次，次數用完就顯示答案、跳下一題${legsMode()?(cfg.relayOn==='any'?'並換下一棒':'，同一人繼續答'):''}。`}</p>`;
+  const P=cfg.ppl,PR=cfg.type==='practice',IND=cfg.type==='indiv',RL=IND?rosterList():[],HS=IND?heatSplit(RL.length,cfg.k):[];
+  const WHO=IND?'每位選手':'每組派一位小朋友';
+  const GUIDE=cfg.type==='practice'?(cfg.limit==='time'?`限時 ${fmt(cfg.dur*60000)}，時間內答對越多題，分數越高。`:`共 ${cfg.n} 題，全部答完後看總分。`):cfg.type!=='relay'?(cfg.win==='speed'?`${WHO}上場，時間到時答對最多題的${IND?'選手':'組'}獲勝。`:(cfg.limit==='time'?`${WHO}上場，時間到時分數最高的${IND?'選手':'組'}獲勝。`:`${WHO}各答 ${cfg.n} 題，全部答完後分數最高的${IND?'選手':'組'}獲勝。`))
+    :(cfg.win==='speed'?`每組 ${P} 人排成一列輪流上場，跑 ${P} 棒，最快跑完的組獲勝。${cfg.relayOn==='until'?'每一棒同一題可以一直重答，答對才換人。':`每一棒答一題，答對、${cfg.tries} 次機會用完或時間到就換人。`}`
+    :`每組 ${P} 人排成一列輪流上場，跑 ${P} 棒，全部跑完後總分最高的組獲勝。${cfg.relayOn==='time'?`每人 ${cfg.legSec} 秒，能答幾題就答幾題。`:`每人答一題，有 ${cfg.tries} 次機會。`}`);
+  const endDesc={relay:'每組輪流派人上場接力。',race:'每組派一位小朋友上場答到底，最先答對指定題數的組獲勝。時間到或答錯跳過的題目不算。',fixed:'每組答一樣多題，全部答完後比分數；同分時先答完的贏。',time:'時間到全部停止，比分數。'}[cfg.end];
+  const tabNote=cfg.tables.length?`題目從 ${cfg.tables.join('、')} 的乘法表（× ${cfg.from} 到 × 9）隨機出。${cfg.qmode==='same'?(IND?'每位選手（包含不同輪）拿到同一套題目，只是順序不同，難度一樣。':'每一組拿到同一套題目，只是順序不同，難度一樣。'):'每一組各自隨機出題，題目內容會不一樣。'}`:'請至少選一個乘法表。';
+  form.innerHTML=`
+  <h3>賽制</h3>
+  <div class="row">${chip('type','indiv','個人賽')}${chip('type','solo','分組賽')}${chip('type','relay','接力賽')}${chip('type','practice','個人練習')}${PR?`<label class="numf">練習者 <input id="pWho" maxlength="10" placeholder="寫名字" value="${esc(cfg.pWho||'')}"></label>`:''}</div>
+  <p class="sub">${cfg.type==='indiv'?'每一區是一位選手，選手之間直接比。':cfg.type==='solo'?'每組每輪派一位小朋友上場，輪完全部人再結算總成績。':cfg.type==='practice'?'一位小朋友自己練習，可以設定題數或時間，並依設定計分。':'每組全員排成一列，輪流上場接力。'}</p>
+  ${slots.some(Boolean)?`<div class="row"><b>我的設定</b>${slots.map((x,i)=>x?`<span class="pre"><button type="button" class="chip${cfg.preset==='slot'+i?' on':''}" data-p="s${i}">${i+1}. ${esc(x.name)}</button><button type="button" class="del" data-del="${i}" aria-label="刪除第 ${i+1} 格">×</button></span>`:'').join('')}</div>`:''}
+
+  ${msg?`<p class="sumline">${msg}</p>`:''}
+
+  ${IND?`<h3>選手</h3>
+  <div class="row"><b>全班人數</b>${(cfg.roster||'').trim()?`<span>名單共 ${RL.length} 人</span>`:num('classN',2,60,'人','')}</div>
+  <div class="row"><b>一次上場</b>${[2,3,4,5,6].map(v=>chip('k',v,v+' 位')).join('')}</div>
+  <p class="sub">共 ${RL.length} 人，一次最多 ${cfg.k} 位，分 ${HS.length} 輪比：${HS.map(h=>h.length).join('、')} 人。全部比完後產生全班排行，老師可以再決定要不要讓前 ${Math.min(6,cfg.k)} 名比決賽。</p>
+  <details${(cfg.roster||'').trim()?' open':''}><summary>貼上全班名單（可不填）</summary><textarea id="roster" rows="6" placeholder="一行一位，例如：&#10;1 王小明&#10;2 李小美">${esc(cfg.roster||'')}</textarea><p class="sub">一行一位，前面可以加座號。沒有名單時，畫面顯示座號。</p></details>
+  ${tour&&tour.stage!=='done'&&tour.sig===tourSig()?`<p class="sumline">這次個人賽比到第 ${Math.min(tour.cur+1,tour.heats.length)} / ${tour.heats.length} 輪，按「開始比賽」會接著比。<button type="button" class="btn lt" id="tReset" style="margin-left:8px">重新開始</button></p>`:''}`:PR?'':`<h3>分組</h3>
+  ${PR?'':`  <div class="row"><b>分幾組</b>${[2,3,4,5,6].map(v=>chip('k',v,v+' 組')).join('')}</div>
+  <div class="row"><b>每組幾人</b>${[1,2,3,4,5,6].map(v=>chip('ppl',v,v+' 人')).join('')}${num('ppl',1,40,'人','自訂')}</div>
+  <p class="sub">共 ${cfg.k} 組、每組 ${cfg.ppl} 人。${cfg.end==='relay'?`接力會依人數排棒次，畫面會顯示輪到第幾號上場。`:cfg.series?`累積多輪時，比 ${cfg.ppl} 輪剛好每人上場一次。`:'選接力或累積多輪時，會依人數安排上場順序。'}各組人數不一樣時，請以人數最多的組為準，人少的組讓一位小朋友多上場一次。</p>`}
+  ${IND||PR?'':`  <div class="row"><b>組名</b><span class="sub">${IND?'可以輸入小朋友的名字':`預設是第 1～${cfg.k} 組，可以直接改名字`}；點動物可以換圖案。</span></div>
+  <div class="names">${Array.from({length:cfg.k},(_,i)=>`<div class="gname" style="--c:${COLORS[i]}"><button type="button" class="gico${pickFor===i?' open':''}" data-ico="${i}" aria-label="換第${i+1}組的圖案">${animal(icoOf(i),36)}</button><input data-name="${i}" value="${IND&&(cfg.names[i]||'')===`第${i+1}組`?'':esc(cfg.names[i]||'')}" placeholder="${IND?'選手'+(i+1):'第'+(i+1)+'組'}" aria-label="第${i+1}區名稱" maxlength="12"></div>`).join('')}</div>
+  ${pickFor!=null&&pickFor<cfg.k?`<div class="picker"><b>幫「${esc(nm(pickFor))}」選一個圖案</b><div class="pgrid">${ANKEYS.map(k=>`<button type="button" class="pick${icoOf(pickFor)===k?' on':''}" data-pick="${k}">${animal(k,44)}<span>${ANIMALS[k][0]}</span></button>`).join('')}</div></div>`:''}`}`}
+
+  <h3>比賽方式</h3>
+  ${PR?'':`<div class="row"><b>怎麼比</b>${chip('win','speed','計時')}${chip('win','score','計分')}</div>`}
+  <p class="sub">${GUIDE}</p>
+  <div class="row"><b>開始倒數</b>${[3,5,10].map(v=>chip('cdSec',v,v+' 秒')).join('')}${num('cdSec',1,30,'秒','自訂')}</div>
+
+  ${cfg.type!=='relay'&&cfg.win==='speed'?timeRow():''}
+  ${cfg.type!=='relay'&&cfg.win==='score'?`<div class="row"><b>結束</b>${chip('limit','count','答完固定題數')}${chip('limit','time','限時')}</div>
+  ${cfg.limit==='time'?timeRow():`<div class="row"><b>${IND?'每人':'每組'}</b>${[5,8,10,15,20].map(v=>chip('n',v,v+' 題')).join('')}${num('n',1,99,'題','自訂')}</div>`}`:''}
+
+  ${cfg.type==='relay'?`<div class="row"><b>換人方式</b>${cfg.win==='speed'?chip('relayOn','tries','每題有幾次機會，用完換下一棒')+chip('relayOn','until','重複作答，直到答對才換下一棒'):chip('relayOn','tries','每人答一題就換人')+chip('relayOn','time','每人固定秒數，時間到換人')}</div>
+  ${cfg.relayOn==='tries'?`<div class="row"><b>每題機會</b>${[1,2,3].map(v=>chip('tries',v,v+' 次')).join('')}${num('tries',1,9,'次','自訂')}</div>`:''}
+  ${cfg.relayOn==='time'?`<div class="row"><b>每人</b>${[15,20,30,60].map(v=>chip('legSec',v,v+' 秒')).join('')}${num('legSec',5,300,'秒','自訂')}<span>換人</span></div>`:''}
+  <div class="row"><b>換人準備</b>${[2,3,5].map(v=>chip('relay',v,v+' 秒')).join('')}${num('relay',1,30,'秒','自訂')}</div>`:''}
+
+  ${cfg.win==='speed'&&cfg.type==='relay'?`<div class="row"><b>${IND?'有一位完成後':'有一組完成後'}</b>${chip('untilAll',false,'立即結束，公布結果')}${chip('untilAll',true,IND?'其他選手繼續，全部完成再排名':'其他組繼續，全部完成再排名')}</div>`:''}
+
+  ${byTime()?'':`<h3>計分</h3>
+  <div class="row">${num('ptsOk',0,99,'分','答對一題 +')}${num('ptsBad',0,99,'分','答錯一次 −')}</div>
+  <div class="row">${num('r1',0,99,'分','名次加分　第1名 +')}${num('r2',0,99,'分','第2名 +')}${num('r3',0,99,'分','第3名 +')}</div>
+  <p class="sub">每場分數最低是 0 分，不會扣成負的。名次加分不想用就填 0。</p>`}
+
+  ${cfg.type==='relay'&&cfg.relayOn!=='tries'?'':`<h3>每題秒數</h3>
+  <div class="row">${[5,8,10,15,20].map(v=>chip('sec',v,v+' 秒')).join('')}${chip('sec',0,'不限時')}${num('sec',2,99,'秒','自訂')}</div>`}
+
+  ${cfg.type==='relay'?'':WRONG()}
+
+  <h3>題目範圍</h3>
+  <div class="row">${[1,2,3,4,5,6,7,8,9].map(t=>`<button type="button" class="chip${cfg.tables.includes(t)?' on':''}" data-tb="${t}">${t} 的乘法</button>`).join('')}<button type="button" class="chip" data-tb="all">全選 2–9</button><button type="button" class="chip" data-tb="none">全部取消</button></div>
+  <div class="row">${chip('from',1,'乘數從 1 開始')}${chip('from',2,'乘數從 2 開始')}</div>
+  <div class="row">${chip('qmode','same','同一套題目，順序打亂')}${chip('qmode','rand','各自完全隨機')}</div>
+  <p class="sub">${tabNote}</p>
+
+
+
+  ${IND||PR?'':`  <h3>成績</h3>
+  <div class="row">${chip('series',false,'單場計分')}${chip('series',true,'累積多輪，最後結算')}</div>
+  <p class="sub">${cfg.series?`每一輪的得分會加進總成績，適合每組輪流派人上場，每組 ${cfg.ppl} 人就比 ${cfg.ppl} 輪，全部人次比完再按「結算總成績」。目前已累積 ${series.rounds} 輪。`:'每場比完就看這場的結果，不累積，適合男生對女生這類一場定勝負的比賽。'}</p>
+  ${cfg.series&&series.rounds?'<div class="row"><button type="button" class="btn lt" id="sView">看累積總成績</button><button type="button" class="btn lt" id="sClear">清除累積成績</button></div>':''}`}
+
+  <h3>數字鍵排法</h3>
+  <div class="row">${chip('pad','phone','1 2 3 在最上面')}${chip('pad','calc','7 8 9 在最上面（計算機）')}</div>
+
+  <label class="chk"><input type="checkbox" id="sound"${cfg.sound?' checked':''}>音效</label>`;
+  /* 每個設定區塊各自一個顏色 */
+  let cur=null;
+  for(const n of [...form.childNodes]){
+    if(n.nodeType===1&&n.tagName==='H3'){cur=document.createElement('div');cur.className='sec';cur.style.setProperty('--sc',SECC[n.textContent.trim()]||'#8a8aa0');form.insertBefore(cur,n)}
+    if(cur)cur.appendChild(n);
+  }
+}
+const SECC={'賽制':'#f2b200','選手':'#2d6fe0','分組':'#2d6fe0','比賽方式':'#e5483d','計分':'#8a4fd6','每題秒數':'#14995a','答錯時':'#e2740a','題目範圍':'#0d8ea3','成績':'#d6457c','數字鍵排法':'#6b6b80'};
+const parseLike=(k,v)=>typeof cfg[k]==='number'?+v:typeof cfg[k]==='boolean'?v==='true':v;
+form.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.ico!=null){const i=+t.dataset.ico;pickFor=pickFor===i?null:i;drawForm();return}
+  if(t.dataset.pick){cfg.icons=cfg.icons||[];for(let j=0;j<6;j++)if(!cfg.icons[j])cfg.icons[j]=icoOf(j);cfg.icons[pickFor]=t.dataset.pick;pickFor=null;if(!game)build();drawForm();return}
+  if(t.dataset.p){const id=t.dataset.p,slot=id[0]==='s',p=slot?slots[+id.slice(1)]:BUILTIN[+id.slice(1)];if(!p)return;
+    const rr=JSON.parse(JSON.stringify(p.rules));legacy(rr);Object.assign(cfg,rr);if(p.rules.tries==null)cfg.tries=cfg.wrong==='skip'?1:0;
+    if(!slot&&cfg.end==='relay')cfg.legs=cfg.ppl;cfg.preset=slot?'slot'+id.slice(1):p.name;drawForm();drawSave();return}
+  if(t.dataset.del!=null){const i=+t.dataset.del;confirm2(t,'刪除？',()=>{slots[i]=null;if(cfg.preset==='slot'+i)cfg.preset=null;save();drawForm();drawSave()});return}
+  if(t.id==='sClear'){confirm2(t,'確定清除？再按一次',()=>{series={rounds:0,tot:{}};lastAdd=null;save();drawForm('累積成績已清除。')});return}
+  if(t.id==='sView'){showFinal(false);return}
+  if(t.id==='tReset'){confirm2(t,'確定重新開始？',()=>{tour=null;heat=null;save();build();drawForm()});return}
+  if(t.dataset.tb){const v=t.dataset.tb;
+    if(v==='all')cfg.tables=[2,3,4,5,6,7,8,9];else if(v==='none')cfg.tables=[];
+    else{const n=+v;cfg.tables=cfg.tables.includes(n)?cfg.tables.filter(x=>x!==n):[...cfg.tables,n].sort((a,b)=>a-b)}
+    cfg.preset=null;drawForm();return}
+  if(t.dataset.k){const k=t.dataset.k;const oldP=cfg.ppl;cfg[k]=parseLike(k,t.dataset.v);if(k==='type'){cfg.series=cfg.type==='solo';if(cfg.type==='practice')cfg.win='score';if(cfg.type==='indiv')cfg.untilAll=true;if(cfg.type!=='indiv')heat=null;cfg.preset=null;if(!game)build()}if(k==='ppl')syncLegs(oldP);if(k==='k'&&!game)build();if(k==='tries')cfg.wrong=cfg.tries===1?'skip':'retry';if(RULES.includes(k))cfg.preset=null;drawForm()}
+});
+const syncLegs=oldP=>{if(oldP&&cfg.legs%oldP===0)cfg.legs=cfg.ppl*(cfg.legs/oldP)};
+form.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='sound'){cfg.sound=t.checked;return}
+  if(t.id==='pWho'){cfg.pWho=t.value.trim();return}
+  if(t.id==='roster'){cfg.roster=t.value;drawForm();return}
+  if(t.id==='durM'||t.id==='durS'){
+    const m=Math.max(0,Math.min(30,Math.round(+$('#durM').value||0))),sec=Math.max(0,Math.min(59,Math.round(+$('#durS').value||0)));
+    const tot=Math.max(10,m*60+sec);cfg.dur=tot/60;cfg.preset=null;drawForm(`比賽時間設為 ${fmt(tot*1000)}`);return}
+  if(t.dataset.n){const k=t.dataset.n,v=Math.round(+t.value);if(!Number.isFinite(v)||t.value===''){drawForm();return}
+    const oldP=cfg.ppl;cfg[k]=Math.min(+t.dataset.max,Math.max(+t.dataset.min,v));if(k==='ppl')syncLegs(oldP);if(RULES.includes(k))cfg.preset=null;drawForm()}
+});
+form.addEventListener('input',e=>{
+  if(e.target.dataset.name!=null){cfg.names[+e.target.dataset.name]=e.target.value;if(!game){const s=sides[+e.target.dataset.name];if(s)s.tn.querySelector('.tnm').textContent=nm(s.i)}}});
+
+/* 儲存到記憶格 */
+function drawSave(msg=''){
+  const P=$('#saveP');
+  P.innerHTML=`<h3>儲存到哪一格？</h3>
+  <div class="row"><input id="pName" maxlength="12" placeholder="取個名字（可不填），例如：男女對抗" value="${cfg.preset&&cfg.preset.startsWith('slot')&&slots[+cfg.preset.slice(4)]?esc(slots[+cfg.preset.slice(4)].name):''}"></div>
+  <div class="row">${slots.map((x,i)=>`<button type="button" class="chip" data-save="${i}">儲存 ${i+1}${x?`：${esc(x.name)}（覆蓋）`:'（空的）'}</button>`).join('')}</div>
+  ${msg?`<p class="sumline">${msg}</p>`:'<p class="sub">會記住目前所有設定，包含分幾組和組名。下次在最上面「我的設定」點一下就能套用。</p>'}`;
+}
+$('#bSave').addEventListener('click',()=>{const P=$('#saveP');P.hidden=!P.hidden;if(!P.hidden){drawSave();P.scrollIntoView({block:'nearest',behavior:'smooth'});$('#pName').focus()}});
+$('#saveP').addEventListener('click',e=>{
+  const b=e.target.closest('[data-save]');if(!b)return;
+  const i=+b.dataset.save;
+  const doSave=()=>{
+    const name=$('#pName').value.trim()||(slots[i]&&slots[i].name)||`設定${i+1}`;
+    const rules={};for(const k of SAVEKEYS())rules[k]=JSON.parse(JSON.stringify(cfg[k]));
+    slots[i]={name,rules};cfg.preset='slot'+i;save();drawForm();drawSave(`已儲存到第 ${i+1} 格「${esc(name)}」。`);
+  };
+  if(slots[i]&&!b.dataset.arm)confirm2(b,`確定覆蓋第 ${i+1} 格？再按一次`,()=>{});else{if(b.dataset.arm)delete b.dataset.arm;doSave()}
+});
+
+$('#bSet').addEventListener('click',openSettings);
+$('#bClose').addEventListener('click',()=>{save();build();afterGame();closeM()});
+$('#bX').addEventListener('click',()=>$('#bClose').click());
+$('#hwLink').addEventListener('click',makeHW);
+function startMatch(){
+  if(!cfg.tables.length){$('#err').textContent='至少要選一個乘法表喔！';return}
+  if(cfg.type==='indiv'){
+    const L=rosterList();if(L.length<2){$('#err').textContent='至少要有 2 位選手。';return}
+    if(!tour||tour.sig!==tourSig()||tour.stage==='done'){tour={sig:tourSig(),players:L.map(p=>({...p})),heats:heatSplit(L.length,cfg.k),cur:0,stage:'heats',lastHeat:null}}
+    save();
+    if(tour.stage==='ranked'){showTourBoard(true);return}
+    runTour();return;
+  }
+  heat=null;
+  const ns=Array.from({length:cfg.k},(_,i)=>nm(i));
+  if(cfg.type!=='practice'&&new Set(ns).size<ns.length){$('#err').textContent='組別名稱不能重複。';return}
+  save();closeM();startGame();
+}
+$('#bGo').addEventListener('click',startMatch);
+
+build();afterGame();
+openSettings();
+}
+</script>
+</body></html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>動手撥撥看</title>
+<meta name="claude:search" content="給剛開始學看時鐘的小朋友玩的撥鐘小遊戲。沒有題目也沒有對錯,自己拖曳時針和長針,看電子鐘和文字怎麼變。有會眨眼的小鐘臉、整點和半點的歡呼、上午下午的生活小提示。可以自選要不要顯示分鐘數字、電子鐘和長針走法。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap">
+<style>
+/* Layout: clock card (digital readout above, clock, speech bubble + life tip below) beside a collapsible settings card; on phones they stack. */
+:root{
+  --bg:#E7F3FB; --surface:#FFFFFF; --face:#FFF9E3; --ink:#1E3A4F; --muted:#4D6A80; --line:#C5DCEB;
+  --hour:#2C74C9; --minute:#D9423A; --sky:#D9EDFB; --gold:#E8A91B; --ok:#2E7D32;
+  --cheek:#FF9DB5; --morning:#FFE9A8; --noon:#FFD0A0; --afternoon:#CFE6FF; --on-tip:#1E3A4F;
+  --font:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+  --mono:'Share Tech Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1D29; --surface:#172B3B; --face:#223A4B; --ink:#E3F0F8; --muted:#9DB7C9; --line:#2B4558;
+  --hour:#6AB0FF; --minute:#FF7B72; --sky:#1B3446; --gold:#F2BC3C; --ok:#7CD38A;
+  --cheek:#E27A98; --morning:#6B5A1F; --noon:#6E4A22; --afternoon:#244B70; --on-tip:#F4F8FB; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1D29; --surface:#172B3B; --face:#223A4B; --ink:#E3F0F8; --muted:#9DB7C9; --line:#2B4558;
+  --hour:#6AB0FF; --minute:#FF7B72; --sky:#1B3446; --gold:#F2BC3C; --ok:#7CD38A;
+  --cheek:#E27A98; --morning:#6B5A1F; --noon:#6E4A22; --afternoon:#244B70; --on-tip:#F4F8FB; color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.5;
+  padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+[hidden]{display:none!important}
+.shell{max-width:1000px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--hour);outline-offset:3px}
+h1,h2{margin:0;line-height:1.25;text-wrap:balance}
+.note{color:var(--muted);font-size:15px;margin:0}
+.lcd{font-family:var(--mono);background:var(--sky);color:var(--hour);border:2px solid var(--hour);border-radius:10px;padding:0 .5em;white-space:nowrap;font-size:2.6em;line-height:1.3}
+
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;position:relative}
+.top h1{font-size:clamp(30px,6vw,44px);font-weight:900;letter-spacing:.05em}
+.top p{margin:4px 0 0;color:var(--muted)}
+.cloud{position:absolute;right:130px;top:-4px;width:92px;opacity:.9;pointer-events:none}
+@media (max-width:560px){.cloud{display:none}}
+.ghost{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px 18px;font-weight:700;text-decoration:none;color:inherit;display:inline-block}
+
+.play{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.play.solo{grid-template-columns:minmax(0,1fr);max-width:640px;margin:0 auto}
+@media (max-width:760px){.play{grid-template-columns:minmax(0,1fr)}}
+.leftcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface);border:3px solid var(--line);border-radius:26px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+.live{min-height:3.4em;display:flex;align-items:center}
+.wrap{position:relative;width:100%;display:flex;justify-content:center}
+.clock{width:100%;max-width:480px;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.face{fill:var(--face);stroke:var(--muted);stroke-width:4}
+.tick{stroke:var(--muted);stroke-width:1.6} .tick.big{stroke:var(--ink);stroke-width:3}
+.num-t{fill:var(--ink);font-size:25px;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:var(--font)}
+.rn{fill:var(--muted);font-size:9px;text-anchor:middle;dominant-baseline:central;font-family:var(--font)}
+.rn.five{fill:var(--hour);font-size:12px;font-weight:700}
+.hh{stroke:var(--hour);stroke-width:10;stroke-linecap:round}
+.mh{stroke:var(--minute);stroke-width:6;stroke-linecap:round}
+.cap-c{fill:var(--ink)}
+.handle{fill:transparent;cursor:grab}
+.handle:hover{fill:color-mix(in srgb,var(--hour) 18%,transparent)}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+.eye{fill:#fff;stroke:var(--ink);stroke-width:2} .pupil{fill:var(--ink)}
+.cheek{fill:var(--cheek);opacity:.6}
+.mouth{stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+.bubble{position:relative;background:var(--sky);border:2px solid var(--hour);border-radius:20px;padding:6px 18px;min-height:2.4em;font-size:clamp(19px,3.4vw,24px);font-weight:700;text-align:center;margin-top:6px}
+.bubble::before{content:"";position:absolute;left:50%;top:-10px;width:16px;height:16px;background:var(--sky);border-left:2px solid var(--hour);border-top:2px solid var(--hour);transform:translateX(-50%) rotate(45deg)}
+.bubble.cheer{background:var(--gold);color:#2b1d00;border-color:#2b1d00;animation:pop .4s ease-out}
+.bubble.cheer::before{background:var(--gold);border-color:#2b1d00}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+.tip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:4px 16px 4px 10px;font-weight:700;font-size:17px;color:var(--on-tip)}
+.tip.morning{background:var(--morning)} .tip.noon{background:var(--noon)} .tip.afternoon{background:var(--afternoon)}
+.tip svg{width:26px;height:26px;flex:none}
+.spark{position:absolute;left:50%;top:50%;width:18px;height:18px;background:var(--gold);pointer-events:none;
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:spark .95s ease-out forwards}
+@keyframes spark{from{transform:translate(-50%,-50%) scale(.4);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.4) rotate(120deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.eyes,.bubble.cheer,.worker .tool{animation:none}.spark{display:none}}
+
+.setbar{display:flex;justify-content:center;align-items:flex-end;gap:12px;padding:6px 8px}
+.worker svg{display:block;width:58px;height:66px}
+.worker.r svg{transform:scaleX(-1)}
+.worker .tool{transform-origin:46px 54px;animation:hammer .8s ease-in-out infinite alternate}
+.worker.r .tool{animation-delay:.4s}
+@keyframes hammer{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+.setbtn{display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:#2b1d00;border:3px solid #2b1d00;border-radius:16px;padding:8px 22px;font-size:19px;font-weight:900;letter-spacing:.06em;outline:3px dashed var(--gold);outline-offset:4px;box-shadow:0 3px 0 #2b1d00}
+.setbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #2b1d00}
+.setbtn:focus-visible{outline:3px solid var(--hour);outline-offset:4px}
+.setbtn[aria-expanded="true"]{background:var(--surface);color:var(--ink);border-color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.sec{background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sechead h2{font-size:20px;font-weight:900}
+.sechead .ghost{padding:6px 14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.lab{font-weight:700;font-size:16px;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.tog{background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:6px 16px;font-size:16px;font-weight:700}
+.tog[aria-pressed="true"]{background:var(--sky);border-color:var(--hour);color:var(--hour)}
+.hwtext{width:100%;font:inherit;font-size:14px;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--surface);color:var(--ink)}
+/* 右上角的小設定按鈕和蹲在面板上的施工人員,只在手機出現 */
+.topr{display:flex;align-items:center;gap:8px}
+.setbtn.mini{display:none;white-space:nowrap;flex:none;padding:4px 12px;font-size:15px;border-width:2px;outline-width:2px;outline-offset:3px;box-shadow:0 2px 0 #2b1d00;letter-spacing:.04em}
+.setbtn.mini[aria-expanded="true"]{box-shadow:0 2px 0 var(--ink)}
+.sheetw{display:none}
+/* 手機:設定從畫面下方升起,時鐘留在上方,一進來就看得到 */
+@media (max-width:760px){
+  .top{flex-wrap:nowrap;align-items:center;margin-bottom:8px;gap:8px}
+  .setbtn.mini{display:inline-flex}
+  .setbar{display:none}
+  .sheetw{display:block;position:fixed;bottom:42vh;bottom:42dvh;z-index:11;pointer-events:none}
+  .sheetw.l{left:max(10px,env(safe-area-inset-left,0px))}
+  .sheetw.r{right:max(10px,env(safe-area-inset-right,0px))}
+  .sheetw svg{width:46px;height:52px}
+  .top h1{font-size:26px}
+  .top p{display:none}
+  .top .ghost{padding:5px 10px;font-size:14px;white-space:nowrap}
+  .top h1{white-space:nowrap}
+  .top h1{font-size:clamp(20px,6vw,26px)}
+  .topr{gap:6px;flex:none}
+  .sec{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:42vh;max-height:42dvh;overflow-y:auto;overscroll-behavior:contain;
+    border-radius:22px 22px 0 0;border-width:3px 0 0;border-color:var(--hour);box-shadow:0 -8px 24px rgba(15,29,41,.25);
+    display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;align-content:start;
+    padding:10px max(18px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+  .sec>.sechead,.sec>.seg,.sec>#out,.sec>.note,.sec>.field.wide{grid-column:1/-1}
+  .sec .lab{font-size:14px;line-height:1.3}
+  .sec .tog{padding:4px 12px;font-size:15px}
+  .sechead{position:sticky;top:-10px;background:var(--surface);z-index:1;padding:6px 0}
+  .play:not(.solo){padding-bottom:44vh;padding-bottom:44dvh}
+  .play:not(.solo) .clock{max-width:min(100%,28vh);max-width:min(100%,28dvh)}
+  .play:not(.solo) .lcd{font-size:1.6em}
+  .play:not(.solo) .live{min-height:2.4em}
+  .play:not(.solo) .card{padding:8px;gap:4px}
+  .play:not(.solo) .bubble{font-size:18px;padding:4px 14px;min-height:0}
+  .play:not(.solo) .tip{font-size:15px}
+  .play:not(.solo) .leftcol{gap:8px}
+}
+</style>
+</head><body>
+<div class="shell" id="app"></div>
+<script>
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const pad = n => String(n).padStart(2,'0');
+const h12 = h => h%12===0 ? 12 : h%12;
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- settings (kept in this browser; a link can carry them) ---------- */
+const DEFAULTS={ring:false,digital:true,text:true,face:true,tip:true,sound:true,snap:5,panel:true};
+function normalize(o){
+  const f=Object.assign({},DEFAULTS,o||{});
+  for(const k of ['ring','digital','text','face','tip','sound','panel']) f[k]=!!f[k];
+  f.snap=[60,30,5,1].includes(+f.snap)?+f.snap:5;
+  return f;
+}
+let cfg=normalize(store.get('clock-play:cfg'));
+let fromLink=false; const toHub=/[?&]menu=1/.test(location.search);
+{ const HW=new URLSearchParams(location.search).get('hw');
+  if(HW){ try{ const o=JSON.parse(decodeURIComponent(escape(atob(HW)))); cfg=normalize(o); fromLink=true; }catch(e){} } }
+const save=()=>store.set('clock-play:cfg',cfg);
+
+/* ---------- sound ---------- */
+let ac;
+function beep(f,d=.12,type='sine'){
+  if(!cfg.sound) return;
+  try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.value=f; g.gain.value=.09;
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+d); }catch(e){}
+}
+const chime=()=>{ beep(784,.16); setTimeout(()=>beep(988,.3),170); };
+const ding=()=>beep(660,.2);
+
+/* ---------- clock drawing (with the little face) ---------- */
+function mouthFor(mn){
+  if(mn===0) return {d:'M140 170 Q160 200 180 170 Z',fill:'var(--minute)'};
+  if(mn===30) return {d:'M146 172 Q160 190 174 172 Q160 178 146 172 Z',fill:'var(--minute)'};
+  return {d:'M144 172 Q160 186 176 172',fill:'none'};
+}
+function clockSVG({hr=0,mn=0,ring=false,handles=false,id='clk',face=false}){
+  const C=160; let t='';
+  for(let i=0;i<60;i++){
+    const a=i*6*Math.PI/180, big=i%5===0, r1=big?104:112, r2=120;
+    t+=`<line class="tick${big?' big':''}" x1="${C+r1*Math.sin(a)}" y1="${C-r1*Math.cos(a)}" x2="${C+r2*Math.sin(a)}" y2="${C-r2*Math.cos(a)}"/>`;
+  }
+  for(let n=1;n<=12;n++){ const a=n*30*Math.PI/180; t+=`<text class="num-t" x="${C+86*Math.sin(a)}" y="${C-86*Math.cos(a)}">${n}</text>`; }
+  if(ring){
+    for(let i=0;i<60;i++){
+      const a=i*6*Math.PI/180, five=i%5===0, r=five?139:137;
+      t+=`<text class="rn${five?' five':''}" x="${C+r*Math.sin(a)}" y="${C-r*Math.cos(a)}">${i}</text>`;
+    }
+  }
+  const ma=mn*6*Math.PI/180, m=mouthFor(mn);
+  const faceSVG=face?`<g aria-hidden="true">
+    <circle class="cheek" cx="118" cy="160" r="9"/><circle class="cheek" cx="202" cy="160" r="9"/>
+    <g class="eyes"><ellipse class="eye" cx="136" cy="136" rx="9" ry="10.5"/><ellipse class="eye" cx="184" cy="136" rx="9" ry="10.5"/>
+      <g id="${id}-p" transform="translate(${3.4*Math.sin(ma)} ${-3.4*Math.cos(ma)})"><circle class="pupil" cx="136" cy="137" r="4.6"/><circle class="pupil" cx="184" cy="137" r="4.6"/></g></g>
+    <path id="${id}-mouth" class="mouth" d="${m.d}" fill="${m.fill}"/></g>`:'';
+  return `<svg class="clock" id="${id}" viewBox="0 0 320 320" role="img" aria-label="時鐘,${h12(hr)} 時 ${mn} 分"><circle class="face" cx="${C}" cy="${C}" r="124"/>${t}${faceSVG}
+    <g id="${id}-h" transform="rotate(${hr*30+mn*0.5} ${C} ${C})"><line class="hh" x1="${C}" y1="${C}" x2="${C}" y2="${C-62}"/>${handles?`<circle class="handle" data-hand="h" cx="${C}" cy="${C-62}" r="26"/>`:''}</g>
+    <g id="${id}-m" transform="rotate(${mn*6} ${C} ${C})"><line class="mh" x1="${C}" y1="${C}" x2="${C}" y2="${C-104}"/>${handles?`<circle class="handle" data-hand="m" cx="${C}" cy="${C-104}" r="26"/>`:''}</g>
+    <circle class="cap-c" cx="${C}" cy="${C}" r="8"/></svg>`;
+}
+function setHands(id,hr,mn){
+  const h=$(`#${id}-h`), m=$(`#${id}-m`), p=$(`#${id}-p`), mo=$(`#${id}-mouth`);
+  if(h) h.setAttribute('transform',`rotate(${hr*30+mn*0.5} 160 160)`);
+  if(m) m.setAttribute('transform',`rotate(${mn*6} 160 160)`);
+  if(p){ const a=mn*6*Math.PI/180; p.setAttribute('transform',`translate(${3.4*Math.sin(a)} ${-3.4*Math.cos(a)})`); }
+  if(mo){ const d=mouthFor(mn); mo.setAttribute('d',d.d); mo.setAttribute('fill',d.fill); }
+}
+/* drag the hands; cur={hr,mn} is updated in place. Passing 12 moves the hour hand on, whatever the step. */
+function attachDrag(id,cur,step,onMove,onEnd){
+  const svg=$('#'+id); if(!svg) return; let drag=null, last=0, moved=false;
+  svg.onpointerdown=e=>{ const h=e.target.closest('[data-hand]'); if(!h) return; drag=h.dataset.hand; moved=false; last=cur.mn; svg.setPointerCapture(e.pointerId); e.preventDefault(); };
+  svg.onpointermove=e=>{
+    if(!drag) return; moved=true;
+    const r=svg.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+    let a=Math.atan2(e.clientX-cx,-(e.clientY-cy))*180/Math.PI; if(a<0)a+=360;
+    if(drag==='m'){
+      const raw=a/6;
+      if(last>=45 && raw<=15) cur.hr=(cur.hr+1)%12;
+      else if(last<=15 && raw>=45) cur.hr=(cur.hr+11)%12;
+      last=raw; cur.mn=((Math.round(raw/step)*step)%60+60)%60;
+    }else{
+      cur.hr=(((Math.round((a-cur.mn/2)/30))%12)+12)%12;
+    }
+    setHands(id,cur.hr,cur.mn); if(onMove) onMove();
+  };
+  const up=()=>{ if(drag&&moved&&onEnd) onEnd(); drag=null; };
+  svg.onpointerup=up; svg.onpointercancel=()=>{drag=null};
+}
+
+/* ---------- little extras ---------- */
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="#FFC928" stroke="#B07A00"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="#B07A00"/></svg>';
+const CLOUD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 9.5a4.2 4.2 0 0 1 .5 8.5z" fill="#fff" stroke="#5B8DB8" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const TIPS=[ /* index = hour hand position 0..11 (0 is 12) */
+  ['noon','中午 12 時:吃午餐'],['afternoon','下午 1 時:午休'],['afternoon','下午 2 時:上課'],['afternoon','下午 3 時:點心時間'],
+  ['afternoon','下午 4 時:放學囉'],['afternoon','下午 5 時:回家'],['morning','上午 6 時:起床囉'],['morning','上午 7 時:吃早餐'],
+  ['morning','上午 8 時:上學去'],['morning','上午 9 時:上課'],['morning','上午 10 時:下課玩耍'],['morning','上午 11 時:上課']];
+const CLOUD_BIG='<svg class="cloud" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 9.5a4.2 4.2 0 0 1 .5 8.5z" fill="#fff" stroke="#9CC3E0" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+
+/* ---------- screen ---------- */
+let F={hr:0,mn:0}, cheerText='', cheerTimer=0;
+const onoff=(key,cur)=>`<div class="seg">${[[true,'顯示'],[false,'隱藏']].map(([v,l])=>`<button class="tog" data-f="${key}" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
+const WORKER='<svg viewBox="0 0 64 72" aria-hidden="true"><g class="tool"><line x1="46" y1="54" x2="55" y2="30" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><rect x="47" y="22" width="16" height="9" rx="2" fill="#9aa7b2" stroke="#2a2238" stroke-width="2.2" transform="rotate(20 55 27)"/></g><rect x="15" y="50" width="34" height="21" rx="9" fill="#FF8A3D" stroke="#2a2238" stroke-width="2.5"/><rect x="15" y="57" width="34" height="4" fill="#FFF3B0"/><circle cx="32" cy="38" r="12.5" fill="#FFD9B8" stroke="#2a2238" stroke-width="2.5"/><circle cx="27" cy="38" r="1.8" fill="#2a2238"/><circle cx="37" cy="38" r="1.8" fill="#2a2238"/><circle cx="23.5" cy="43" r="2.6" fill="#FF9DB5" opacity=".7"/><circle cx="40.5" cy="43" r="2.6" fill="#FF9DB5" opacity=".7"/><path d="M28 43 Q32 47 36 43" fill="none" stroke="#2a2238" stroke-width="2" stroke-linecap="round"/><path d="M14 31 a18 16 0 0 1 36 0 z" fill="#FFC928" stroke="#2a2238" stroke-width="2.5" stroke-linejoin="round"/><rect x="10" y="30" width="44" height="6" rx="3" fill="#FFB300" stroke="#2a2238" stroke-width="2.5"/><rect x="29" y="14" width="6" height="14" fill="#FFB300"/></svg>';
+const GEAR='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+
+function sync(){
+  const f=cfg, l=$('#lcd'), b=$('#bubble'), t=$('#tip');
+  if(l) l.innerHTML=f.digital?`<span class="lcd">${h12(F.hr)}:${pad(F.mn)}</span>`:'';
+  if(b){
+    const show=f.text||cheerText;
+    b.hidden=!show; b.classList.toggle('cheer',!!cheerText);
+    b.textContent=cheerText||`現在是 ${h12(F.hr)} 時 ${F.mn} 分`;
+  }
+  if(t){
+    const [kind,txt]=TIPS[F.hr];
+    t.hidden=!f.tip; t.className=`tip ${kind}`;
+    t.innerHTML=(kind==='afternoon'?CLOUD:SUN)+`<span>${txt}</span>`;
+  }
+}
+function burst(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const w=$('#wrap'); if(!w) return;
+  for(let i=0;i<12;i++){
+    const s=document.createElement('i'), a=(i/12)*Math.PI*2, d=110+Math.random()*50;
+    s.className='spark'; s.style.setProperty('--dx',Math.cos(a)*d+'px'); s.style.setProperty('--dy',Math.sin(a)*d+'px');
+    w.appendChild(s); setTimeout(()=>s.remove(),1000);
+  }
+}
+function onRelease(){
+  if(F.mn!==0 && F.mn!==30) return;
+  cheerText = F.mn===0 ? `叮咚!整點 ${h12(F.hr)} 時囉!` : `${h12(F.hr)} 時半,過了半個小時!`;
+  F.mn===0 ? (chime(),burst()) : ding();
+  clearTimeout(cheerTimer); cheerTimer=setTimeout(()=>{ cheerText=''; sync(); },2200);
+  sync();
+}
+function render(){
+  const f=cfg;
+  app.innerHTML=`<div class="top">${CLOUD_BIG}<div><h1>動手撥撥看</h1><p>拖曳藍色的短針和紅色的長針,看看時間怎麼變。</p></div><div class="topr"><button class="setbtn mini" data-act="panel" aria-expanded="${f.panel}" aria-label="設定,${f.panel?'按一下收起':'按一下展開'}">${GEAR.replace('width="26" height="26"','width="20" height="20"')}<span>設定</span></button>${fromLink||!toHub?'':'<a class="ghost" href="../">← 所有遊戲</a>'}</div></div>
+  <div class="play${f.panel?'':' solo'}">
+    <div class="leftcol">
+      <div class="card"><div class="live" id="lcd"></div><div class="wrap" id="wrap"></div>
+        <div class="bubble" id="bubble"></div><div id="tip"></div></div>
+      <div class="setbar"><span class="worker l">${WORKER}</span><button class="setbtn" data-act="panel" aria-expanded="${f.panel}" aria-label="設定,${f.panel?'按一下收起':'按一下展開'}">${GEAR}<span>設定</span></button><span class="worker r">${WORKER}</span></div>
+    </div>
+    ${f.panel?`<span class="worker sheetw l">${WORKER}</span><span class="worker sheetw r">${WORKER}</span>`:''}
+    <section class="sec" ${f.panel?'':'hidden'}><div class="sechead"><h2>怎麼看時間</h2><button class="ghost" data-act="panel">收起 ▲</button></div>
+      <div class="field"><span class="lab">分鐘數字(外圈 0 到 59)</span>${onoff('ring',f.ring)}</div>
+      <div class="field"><span class="lab">電子鐘</span>${onoff('digital',f.digital)}</div>
+      <div class="field"><span class="lab">文字讀法(幾時幾分)</span>${onoff('text',f.text)}</div>
+      <div class="field"><span class="lab">小鐘的臉</span>${onoff('face',f.face)}</div>
+      <div class="field"><span class="lab">生活小提示(上午、下午做什麼)</span>${onoff('tip',f.tip)}</div>
+      <div class="field wide"><span class="lab">長針走法</span><div class="seg">${[[60,'整點'],[30,'半點'],[5,'每 5 分鐘'],[1,'每 1 分鐘']].map(([v,l])=>`<button class="tog" data-f="snap" data-v="${v}" aria-pressed="${f.snap===v}">${l}</button>`).join('')}</div></div>
+      <div class="field"><span class="lab">聲音</span>${onoff('sound',f.sound)}</div>
+      <div class="seg"><button class="ghost" data-act="reset">撥回 12:00</button>${fromLink?'':'<button class="ghost" data-act="link">複製這個設定的連結</button>'}</div>
+      <div id="out"></div>
+      <p class="note">長針走一圈是 60 分鐘,短針就走一大格,是 1 小時。</p>
+    </section>
+  </div>`;
+  $('#wrap').innerHTML=clockSVG({hr:F.hr,mn:F.mn,ring:f.ring,handles:true,id:'fc',face:f.face});
+  attachDrag('fc',F,f.snap,sync,onRelease); sync();
+}
+function makeLink(){
+  const enc=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))));
+  const url=location.href.split('?')[0].split('#')[0]+'?hw='+enc;
+  $('#out').innerHTML=`<p class="note">已產生連結(已嘗試複製)。傳給家長,打開就是這樣的畫面。</p><textarea class="hwtext" id="linkText" readonly rows="3"></textarea>`;
+  $('#linkText').value=url;
+  try{ navigator.clipboard&&navigator.clipboard.writeText(url).catch(()=>{}); }catch(e){}
+  $('#linkText').focus(); $('#linkText').select();
+}
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+  if(d.f){ const v=d.v; cfg[d.f]= v==='true'?true: v==='false'?false : +v; save(); render(); return; }
+  if(d.act==='panel'){
+    cfg.panel=!cfg.panel; save(); render();
+  }
+  if(d.act==='reset'){ F.hr=0; F.mn=0; cheerText=''; render(); }
+  if(d.act==='link') makeLink();
+});
+render();
+</script>
+</body></html>
