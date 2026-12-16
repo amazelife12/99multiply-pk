@@ -125,6 +125,13 @@ a.ghost{text-decoration:none;color:inherit;display:inline-block}
 .sumul b{color:var(--muted);font-size:15px;margin-right:8px}
 .hwtext{width:100%;font:inherit;font-size:14px;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--surface);color:var(--ink)}
 body{margin:0}
+.free{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;max-width:1000px;margin:0 auto;align-items:start}
+@media (max-width:760px){.free{grid-template-columns:minmax(0,1fr)}}
+.freebox{background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.freebox .clock{max-width:480px}
+.flive{min-height:3.2em;display:flex;align-items:center}
+.lcd.huge{font-size:2.6em;padding:0 .5em;line-height:1.3}
+.reading{min-height:1.6em;font-size:24px;font-weight:700;text-align:center}
 .notein{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 </style>
 
@@ -147,19 +154,21 @@ const store = {
 const TYPES=[['set','撥出指定時刻','例:撥出 9 時 3 分'],['digital','數字鐘撥成時鐘','例:數字鐘 9:03'],['after','再過一段時間','撥出結束時間'],['before','往前推算','撥出開始時間']];
 const MINS=[['hour','整點'],['half','半點'],['five','每 5 分鐘'],['any','每 1 分鐘']];
 const DEFAULTS={ format:'count', count:10, seconds:90, perQ:0, wrong:'retry',
-  types:['set','digital','after','before'], mins:['hour','half'], hint:'wrong', live:true, sound:true, note:'' };
+  types:['set','digital','after','before'], mins:['hour','half'], hint:'wrong', live:true, sound:true, note:'', free:{ring:false,digital:true,text:true,snap:5} };
 function normalize(c){
   const o=Object.assign(JSON.parse(JSON.stringify(DEFAULTS)),c||{});
   o.types=o.types.filter(x=>TYPES.some(t=>t[0]===x)); if(!o.types.length) o.types=['set'];
   o.mins=o.mins.filter(x=>MINS.some(t=>t[0]===x)); if(!o.mins.length) o.mins=['hour'];
   o.note=String(o.note||'').slice(0,40);
+  o.free=Object.assign({ring:false,digital:true,text:true,snap:5},o.free||{});
+  if(![60,30,5,1].includes(+o.free.snap)) o.free.snap=5; o.free.snap=+o.free.snap;
   return o;
 }
 let cfg = normalize(store.get('clock-practice:last'));
 let R = null;
 /* 作業連結:老師把設定編進網址,家長打開就套用 */
 const HW_KEYS=['format','count','seconds','perQ','wrong','types','mins','hint','live','note'];
-let hwMode=false, fromHW=false;
+let hwMode=false, fromHW=false, freeMode=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 依課程快速設定 */
 const PRESETS=[
@@ -171,7 +180,7 @@ const PRESETS=[
 ];
 { const HW=new URLSearchParams(location.search).get('hw');
   if(HW){ try{ const o=JSON.parse(decodeURIComponent(escape(atob(HW)))); const c={};
-    HW_KEYS.forEach(k=>{ if(o[k]!==undefined) c[k]=o[k]; }); cfg=normalize(Object.assign({},cfg,c)); hwMode=true; fromHW=true; }catch(e){} } }
+    HW_KEYS.forEach(k=>{ if(o[k]!==undefined) c[k]=o[k]; }); if(o.free) c.free=o.free; cfg=normalize(Object.assign({},cfg,c)); fromHW=true; if(o.mode==='free') freeMode=true; else hwMode=true; }catch(e){} } }
 function makeHW(){
   const o={}; HW_KEYS.forEach(k=>o[k]=cfg[k]);
   const enc=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
@@ -218,17 +227,18 @@ function setHands(id,hr,mn){
 }
 /* drag hands of the svg with this id; cur={hr,mn} is updated in place. Each svg has its own pointer capture, so several teams can drag at once. */
 function attachDrag(id,cur,step,onMove){
-  const svg=$('#'+id); if(!svg) return; let drag=null;
-  svg.onpointerdown=e=>{ const h=e.target.closest('[data-hand]'); if(!h) return; drag=h.dataset.hand; svg.setPointerCapture(e.pointerId); e.preventDefault(); };
+  const svg=$('#'+id); if(!svg) return; let drag=null, last=0;
+  svg.onpointerdown=e=>{ const h=e.target.closest('[data-hand]'); if(!h) return; drag=h.dataset.hand; last=cur.mn; svg.setPointerCapture(e.pointerId); e.preventDefault(); };
   svg.onpointermove=e=>{
     if(!drag) return;
     const r=svg.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
     let a=Math.atan2(e.clientX-cx,-(e.clientY-cy))*180/Math.PI; if(a<0)a+=360;
     if(drag==='m'){
-      let m=Math.round(a/6/step)*step; m=((m%60)+60)%60;
-      if(cur.mn>=45 && m<=15) cur.hr=(cur.hr+1)%12;
-      else if(cur.mn<=15 && m>=45) cur.hr=(cur.hr+11)%12;
-      cur.mn=m;
+      const raw=a/6;
+      if(last>=45 && raw<=15) cur.hr=(cur.hr+1)%12;
+      else if(last<=15 && raw>=45) cur.hr=(cur.hr+11)%12;
+      last=raw;
+      cur.mn=((Math.round(raw/step)*step)%60+60)%60;
     }else{
       cur.hr=(((Math.round((a-cur.mn/2)/30))%12)+12)%12;
     }
@@ -275,7 +285,7 @@ const multi=(key,opts,cur)=>`<div class="seg">${opts.map(o=>`<button class="tog"
 function renderSetup(){
   const c=cfg;
   app.innerHTML=`
-  <div class="top"><div><h1>時鐘小旅行</h1><p>直接撥動時鐘的指針來作答。老師先設定題目,小朋友再開始練習。</p></div>${fromHW?'':'<a class="ghost" href="../">← 所有遊戲</a>'}</div>
+  <div class="top"><div><h1>時鐘小旅行</h1><p>直接撥動時鐘的指針來作答。老師先設定題目,小朋友再開始練習。</p></div><div class="seg"><button class="tog" data-act="free">自由撥鐘(初學)</button>${fromHW?'':'<a class="ghost" href="../">← 所有遊戲</a>'}</div></div>
   <div class="grid2">
     <section class="sec"><h2>練習設定</h2>
       <div class="field"><span class="lab">練習方式</span>${seg('format',[['count','做完指定題數'],['timed','限時,看答對幾題']],c.format)}</div>
@@ -306,6 +316,40 @@ function renderSetup(){
   <div id="hwOut" style="margin-top:12px"></div>`;
   $('#note').addEventListener('input',e=>{ cfg.note=e.target.value.slice(0,40); });
 }
+/* ---------- 自由撥鐘:不出題,純粹撥弄 ---------- */
+let F={hr:0,mn:0};
+const onoff=(key,cur)=>`<div class="seg">${[[true,'顯示'],[false,'隱藏']].map(([v,l])=>`<button class="tog" data-f="${key}" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
+function syncFree(){
+  const f=cfg.free, l=$('#fLcd'), t=$('#fText');
+  if(l) l.innerHTML=f.digital?`<span class="lcd huge">${h12(F.hr)}:${pad(F.mn)}</span>`:'';
+  if(t) t.textContent=f.text?`現在是 ${h12(F.hr)} 時 ${F.mn} 分`:'';
+}
+function renderFree(){
+  const f=cfg.free;
+  app.innerHTML=`<div class="top"><div><h1>自由撥鐘</h1><p>拖曳藍色的短針和紅色的長針,看看時間怎麼變。</p></div>${fromHW?'':'<button class="ghost" data-act="adjust">← 回設定</button>'}</div>
+  <div class="free">
+    <div class="freebox"><div id="fLcd" class="flive"></div><div id="fClock" class="cs"></div><div id="fText" class="reading"></div></div>
+    <section class="sec"><h2>怎麼看時間</h2>
+      <div class="field"><span class="lab">分鐘數字(外圈 0 到 59)</span>${onoff('ring',f.ring)}</div>
+      <div class="field"><span class="lab">電子鐘</span>${onoff('digital',f.digital)}</div>
+      <div class="field"><span class="lab">文字讀法(幾時幾分)</span>${onoff('text',f.text)}</div>
+      <div class="field"><span class="lab">長針會停在</span><div class="seg">${[[60,'整點'],[30,'半點'],[5,'每 5 分鐘'],[1,'每 1 分鐘']].map(([v,l])=>`<button class="tog" data-f="snap" data-v="${v}" aria-pressed="${f.snap===v}">${l}</button>`).join('')}</div></div>
+      <div class="seg"><button class="ghost" data-act="freereset">撥回 12:00</button>${fromHW?'':'<button class="ghost" data-act="freelink">複製這個設定的連結</button>'}</div>
+      <div id="hwOut"></div>
+      <p class="note">長針走一圈是 60 分鐘,短針就走一大格,是 1 小時。</p>
+    </section>
+  </div>`;
+  $('#fClock').innerHTML=clockSVG({hr:F.hr,mn:F.mn,ring:f.ring,handles:true,id:'fc'});
+  attachDrag('fc',F,f.snap,syncFree); syncFree();
+}
+function freeLink(){
+  const enc=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({mode:'free',free:cfg.free})))));
+  const url=location.href.split('?')[0].split('#')[0]+'?hw='+enc;
+  $('#hwOut').innerHTML=`<p class="note">已產生連結(已嘗試複製)。傳給家長,打開就是這樣的自由撥鐘。</p><textarea class="hwtext" id="hwText" readonly rows="3"></textarea>`;
+  $('#hwText').value=url;
+  try{ navigator.clipboard&&navigator.clipboard.writeText(url).catch(()=>{}); }catch(e){}
+  $('#hwText').focus(); $('#hwText').select();
+}
 const nameOf=(list,keys)=>keys.map(k=>list.find(x=>x[0]===k)[1]).join('、');
 function renderHW(){
   const c=cfg;
@@ -320,7 +364,7 @@ function renderHW(){
     <button class="primary" data-act="start">開始練習</button>
     <button class="ghost" data-act="adjust">自己調整設定</button></div>`;
 }
-const showHome=()=>hwMode?renderHW():renderSetup();
+const showHome=()=>freeMode?renderFree():hwMode?renderHW():renderSetup();
 
 /* ---------- play screen ---------- */
 function startRound(){
@@ -459,6 +503,7 @@ function renderResults(){
 app.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b||b.disabled) return;
   const d=b.dataset;
+  if(d.f){ const v=d.v; cfg.free[d.f]= v==='true'?true: v==='false'?false : +v; store.set('clock-practice:last',cfg); renderFree(); return; }
   if(d.preset){ const p=PRESETS.find(x=>x[0]===d.preset); cfg.types=p[2].types.slice(); cfg.mins=p[2].mins.slice(); cfg.note=p[1]; renderSetup(); return; }
   if(d.set){ const v=d.val; cfg[d.set]= v==='true'?true: v==='false'?false : (isNaN(+v)?v:+v); renderSetup(); return; }
   if(d.tog){ const a=cfg[d.tog], i=a.indexOf(d.val); if(i>=0){ if(a.length>1) a.splice(i,1); } else a.push(d.val); renderSetup(); return; }
@@ -471,8 +516,11 @@ app.addEventListener('click',e=>{
       if(!R.endArm){ R.endArm=true; b.textContent='再按一次,確定結束'; setTimeout(()=>{ if(R&&!R.over){ R.endArm=false; const x=$('#endbtn'); if(x) x.textContent='結束練習'; } },3000); }
       else endRound();
       break;
-    case 'adjust': hwMode=false; renderSetup(); break;
+    case 'adjust': hwMode=false; freeMode=false; renderSetup(); break;
     case 'hw': makeHW(); break;
+    case 'free': renderFree(); break;
+    case 'freereset': F.hr=0; F.mn=0; renderFree(); break;
+    case 'freelink': freeLink(); break;
   }
 });
 
