@@ -63,13 +63,26 @@ h1,h2{margin:0;text-wrap:balance;line-height:1.25}
 /* play */
 .pbar{display:flex;align-items:center;gap:12px;margin:0 auto 12px;flex-wrap:wrap;max-width:680px}
 .pbar .grow{flex:1}
-.pbar.wide{max-width:1100px}
+.pbar.wide{max-width:1600px}
 .zones{display:grid;grid-template-columns:1fr;gap:14px;max-width:680px;margin:0 auto}
-.zones.multi{max-width:1100px}
-@media (min-width:760px){.zones.multi{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}}
+.zones.multi{max-width:1600px;align-items:start}
+/* 分區比賽:一律左右並排,讓每位小朋友都站在自己區塊前、碰得到,不用往下滑 */
+@media (min-width:520px){.zones.multi{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}}
+@media (min-width:1500px){.zones.multi{grid-template-columns:repeat(var(--k),minmax(0,1fr))}}
+@media (min-width:520px) and (max-width:1499px){.zones.multi[style*="--k:5"] .mainc .clock,.zones.multi[style*="--k:6"] .mainc .clock{max-width:min(100%,19dvh)}}
+.zones.multi .team{container-type:inline-size}
+.zones.multi .tbody{padding:8px 10px 12px;gap:8px}
+.zones.multi .tbody .prompt{font-size:clamp(14px,5.2cqw,28px);padding:6px 10px;line-height:1.4}
+.zones.multi .thead .tn{font-size:clamp(15px,5cqw,22px)}
+.zones.multi .thead .tp{font-size:clamp(11px,3.4cqw,16px)}
+.zones.multi .tbody .primary{font-size:clamp(15px,4.6cqw,22px);padding-block:10px}
+.zones.multi .refc{width:24%}
+.zones.multi .handoff .hoT{font-size:clamp(18px,6cqw,28px)}
+.zones.multi .handoff .hoN{font-size:clamp(18px,6cqw,30px)}
 .zones .team{max-width:none;margin:0;position:relative}
 .zones.multi .tbody .primary{position:static;box-shadow:none}
-.zones.multi .mainc .clock{max-width:min(100%,340px)}
+.zones.multi .mainc .clock{max-width:min(100%,42dvh)}
+.zones.multi .handoff{min-height:min(240px,40dvh)}
 .thead.mt{flex-wrap:wrap;row-gap:0}
 .thead.mt .tn{font-size:19px}
 .handoff{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 8px;text-align:center;min-height:240px;justify-content:center}
@@ -417,7 +430,7 @@ function startRound(){
   <div class="pbar${prac?'':' wide'}"><span class="kind">${kind}</span><span class="grow"></span>
     <div class="timer" id="timer">0:00</div><button class="ghost" data-act="end" id="endbtn">${prac?'結束練習':'結束比賽'}</button></div>
   ${prac&&isCount()?`<div class="dots" id="dots">${Array.from({length:cfg.count},()=>'<i></i>').join('')}</div>`:''}
-  <div class="zones${prac?'':' multi'}">${teams.map(zoneHTML).join('')}</div>
+  <div class="zones${prac?'':' multi'}" style="--cols:${k<=4?k:3};--k:${k}">${teams.map(zoneHTML).join('')}</div>
   <div class="cd" id="cd" aria-live="assertive"><small>準備好了嗎?</small><span id="cdn">3</span></div>`;
   let n=3; sfx.tick();
   const iv=setInterval(()=>{
