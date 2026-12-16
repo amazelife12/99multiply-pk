@@ -298,7 +298,7 @@ const multi=(key,opts,cur)=>`<div class="seg">${opts.map(o=>`<button class="tog"
 function renderSetup(){
   const c=cfg;
   app.innerHTML=`
-  <div class="top"><div><h1>時鐘小旅行</h1><p>直接撥動時鐘的指針來作答。老師先設定題目,小朋友再開始練習。</p></div><div class="seg"><button class="tog" data-act="free">自由撥鐘(初學)</button>${fromHW?'':'<a class="ghost" href="../">← 所有遊戲</a>'}</div></div>
+  <div class="top"><div><h1>時鐘小旅行</h1><p>直接撥動時鐘的指針來作答。老師先設定題目,小朋友再開始練習。</p></div><div class="seg"><button class="tog" data-act="free">動手撥撥看(初學)</button>${fromHW?'':'<a class="ghost" href="../">← 所有遊戲</a>'}</div></div>
   <div class="grid2">
     <section class="sec"><h2>練習設定</h2>
       <div class="field"><span class="lab">練習方式</span>${seg('format',[['count','做完指定題數'],['timed','限時,看答對幾題']],c.format)}</div>
@@ -329,7 +329,7 @@ function renderSetup(){
   <div id="hwOut" style="margin-top:12px"></div>`;
   $('#note').addEventListener('input',e=>{ cfg.note=e.target.value.slice(0,40); });
 }
-/* ---------- 自由撥鐘:不出題,純粹撥弄 ---------- */
+/* ---------- 動手撥撥看:不出題,純粹撥弄 ---------- */
 let F={hr:0,mn:0};
 const onoff=(key,cur)=>`<div class="seg">${[[true,'顯示'],[false,'隱藏']].map(([v,l])=>`<button class="tog" data-f="${key}" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
 function syncFree(){
@@ -339,7 +339,7 @@ function syncFree(){
 }
 function renderFree(){
   const f=cfg.free;
-  app.innerHTML=`<div class="top"><div><h1>自由撥鐘</h1><p>拖曳藍色的短針和紅色的長針,看看時間怎麼變。</p></div>${fromHW?'':'<button class="ghost" data-act="adjust">← 回設定</button>'}</div>
+  app.innerHTML=`<div class="top"><div><h1>動手撥撥看</h1><p>拖曳藍色的短針和紅色的長針,看看時間怎麼變。</p></div>${fromHW?'':'<button class="ghost" data-act="adjust">← 回設定</button>'}</div>
   <div class="free${f.panel?'':' solo'}">
     <div class="leftcol">
       <div class="freebox"><div id="fLcd" class="flive"></div><div id="fClock" class="cs"></div><div id="fText" class="reading"></div></div>
@@ -361,7 +361,7 @@ function renderFree(){
 function freeLink(){
   const enc=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({mode:'free',free:cfg.free})))));
   const url=location.href.split('?')[0].split('#')[0]+'?hw='+enc;
-  $('#hwOut').innerHTML=`<p class="note">已產生連結(已嘗試複製)。傳給家長,打開就是這樣的自由撥鐘。</p><textarea class="hwtext" id="hwText" readonly rows="3"></textarea>`;
+  $('#hwOut').innerHTML=`<p class="note">已產生連結(已嘗試複製)。傳給家長,打開就是這樣的動手撥撥看。</p><textarea class="hwtext" id="hwText" readonly rows="3"></textarea>`;
   $('#hwText').value=url;
   try{ navigator.clipboard&&navigator.clipboard.writeText(url).catch(()=>{}); }catch(e){}
   $('#hwText').focus(); $('#hwText').select();
