@@ -18,16 +18,17 @@ header{background:var(--y);color:var(--dk);padding:14px clamp(16px,4vw,40px)}
 header h1{margin:0;font-weight:900;font-size:clamp(26px,5vw,40px);line-height:1.1}
 header p{margin:4px 0 0;font-weight:500}
 main{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,40px) clamp(16px,4vw,40px) 40px}
-.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:20px}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:20px}
 .game{display:flex;flex-direction:column;background:var(--card);border:3px solid var(--line);border-radius:24px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
 .game:hover{transform:translateY(-3px);border-color:var(--y)}
 @media (prefers-reduced-motion:reduce){.game{transition:none}.game:hover{transform:none}}
-.art{height:170px;display:flex;align-items:center;justify-content:center;gap:12px}
+.art{height:170px;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden}
 .art.mul{background:var(--y);color:var(--dk)}
 .art.clk{background:light-dark(#d9eddc,#17352a)}
+.art.try{background:light-dark(#ffe1ea,#3a2230)}
 .tile{font-family:"Baloo 2",sans-serif;font-weight:800;background:var(--dk);color:var(--y);border-radius:16px;padding:0 18px;line-height:1.35}
-.tile.big{font-size:clamp(46px,9vw,68px)}
-.tile.sm{font-size:28px;background:#fff;color:var(--dk);transform:rotate(-6deg)}
+.tile.big{font-size:clamp(34px,4.6vw,60px)}
+.tile.sm{font-size:clamp(18px,2.4vw,26px);background:#fff;color:var(--dk);transform:rotate(-6deg)}
 .tile.sm+.tile.sm{transform:rotate(5deg)}
 .art svg{width:140px;height:140px}
 .info{padding:18px 22px 22px;display:flex;flex-direction:column;gap:10px;flex:1}
@@ -37,6 +38,7 @@ main{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,40px) clamp(16px,4vw,
 .chips li{background:var(--bg);border-radius:999px;padding:2px 12px;font-size:15px;font-weight:900}
 .go{margin-top:auto;align-self:flex-start;background:var(--dk);color:#fff;border-radius:14px;padding:10px 26px;font-weight:900;font-size:20px}
 .clk .go,.game.c .go{background:var(--green);color:var(--on-green)}
+.game.t .go{background:#d6456f;color:#fff}
 .tip{margin-top:28px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 20px}
 .tip h2{margin:0 0 6px;font-size:20px;font-weight:900}
 .tip ul{margin:0;padding-left:1.2em;color:var(--muted);font-size:16px}
@@ -64,7 +66,26 @@ main{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,40px) clamp(16px,4vw,
       <div class="info">
         <h2>時鐘小旅行</h2>
         <p>直接拖曳時針和分針,練習幾時幾分和經過的時間。每個人自己練習。</p>
-        <ul class="chips"><li>直接撥時鐘</li><li>動手撥撥看</li><li>老師設定題型</li><li>作業連結</li></ul>
+        <ul class="chips"><li>直接撥時鐘</li><li>老師設定題型</li><li>作業連結</li></ul>
+        <span class="go">開始玩</span>
+      </div>
+    </a>
+    <a class="game t" href="clock-play/">
+      <div class="art try" aria-hidden="true">
+        <svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="#fff9e3" stroke="#4f6f62" stroke-width="6"/>
+          <g stroke="#2a2238" stroke-width="4" stroke-linecap="round"><line x1="80" y1="16" x2="80" y2="26"/><line x1="144" y1="80" x2="134" y2="80"/><line x1="80" y1="144" x2="80" y2="134"/><line x1="16" y1="80" x2="26" y2="80"/></g>
+          <circle cx="56" cy="64" r="8" fill="#fff" stroke="#2a2238" stroke-width="3"/><circle cx="104" cy="64" r="8" fill="#fff" stroke="#2a2238" stroke-width="3"/>
+          <circle cx="58" cy="65" r="3.5" fill="#2a2238"/><circle cx="106" cy="65" r="3.5" fill="#2a2238"/>
+          <circle cx="42" cy="88" r="8" fill="#ff9db5" opacity=".6"/><circle cx="118" cy="88" r="8" fill="#ff9db5" opacity=".6"/>
+          <path d="M62 98 Q80 118 98 98 Z" fill="#d9423a" stroke="#2a2238" stroke-width="3" stroke-linejoin="round"/>
+          <line x1="80" y1="80" x2="108" y2="52" stroke="#d9423a" stroke-width="6" stroke-linecap="round"/>
+          <line x1="80" y1="80" x2="60" y2="110" stroke="#2c74c9" stroke-width="9" stroke-linecap="round"/>
+          <circle cx="80" cy="80" r="6" fill="#2a2238"/></svg>
+      </div>
+      <div class="info">
+        <h2>動手撥撥看</h2>
+        <p>沒有題目,也沒有對錯。自己撥撥看,看電子鐘和文字怎麼變,適合剛開始學的孩子。</p>
+        <ul class="chips"><li>初學</li><li>會眨眼的小鐘</li><li>自選顯示</li></ul>
         <span class="go">開始玩</span>
       </div>
     </a>
@@ -73,7 +94,7 @@ main{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,40px) clamp(16px,4vw,
     <ul>
       <li>學習中的單元,老師會傳作業連結,打開就是對應課程的練習,不需要從這個選單進入。</li>
       <li>這個選單適合學完之後,讓孩子自己選遊戲複習。</li>
-      <li>老師:進到遊戲設定好題目,按「產生作業連結」,把連結傳給家長。</li>
+      <li>老師:進到遊戲設定好,按「產生作業連結」(或「複製這個設定的連結」),把連結傳給家長。</li>
       <li>設定和成績都存在這台裝置的瀏覽器裡,換裝置或清除瀏覽資料就不會保留。</li>
     </ul>
   </section>
