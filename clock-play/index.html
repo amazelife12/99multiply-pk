@@ -213,7 +213,7 @@ function setHands(id,hr,mn){
 /* drag the hands; cur={hr,mn} is updated in place. Passing 12 moves the hour hand on, whatever the step. */
 function attachDrag(id,cur,step,onMove,onEnd){
   const svg=$('#'+id); if(!svg) return; let drag=null, last=0, moved=false;
-  svg.onpointerdown=e=>{ const h=e.target.closest('[data-hand]'); if(!h) return; drag=h.dataset.hand; moved=false; last=cur.mn; svg.setPointerCapture(e.pointerId); e.preventDefault(); };
+  svg.onpointerdown=e=>{ if(e.pointerType==='mouse'&&e.button!==0) return; const h=e.target.closest('[data-hand]'); if(!h) return; drag=h.dataset.hand; moved=false; last=cur.mn; svg.setPointerCapture(e.pointerId); e.preventDefault(); };
   svg.onpointermove=e=>{
     if(!drag) return; moved=true;
     const r=svg.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
@@ -320,6 +320,9 @@ app.addEventListener('click',e=>{
   if(d.act==='reset'){ F.hr=0; F.mn=0; cheerText=''; render(); }
   if(d.act==='link') makeLink();
 });
+/* 防誤觸:不出現右鍵選單、不拖曳(輸入框除外) */
+document.addEventListener('contextmenu',e=>{ if(e.target.closest&&e.target.closest('input,textarea')) return; e.preventDefault(); });
+document.addEventListener('dragstart',e=>e.preventDefault());
 render();
 </script>
 </body></html>
