@@ -209,7 +209,7 @@ function sync(){
   if(b){
     const show=f.text||cheerText;
     b.hidden=!show; b.classList.toggle('cheer',!!cheerText);
-    b.textContent=cheerText||`小鐘說:現在是 ${h12(F.hr)} 時 ${F.mn} 分`;
+    b.textContent=cheerText||`現在是 ${h12(F.hr)} 時 ${F.mn} 分`;
   }
   if(t){
     const [kind,txt]=TIPS[F.hr];
@@ -245,7 +245,7 @@ function render(){
     <section class="sec" ${f.panel?'':'hidden'}><div class="sechead"><h2>怎麼看時間</h2><button class="ghost" data-act="panel">收起 ▲</button></div>
       <div class="field"><span class="lab">分鐘數字(外圈 0 到 59)</span>${onoff('ring',f.ring)}</div>
       <div class="field"><span class="lab">電子鐘</span>${onoff('digital',f.digital)}</div>
-      <div class="field"><span class="lab">小鐘說話(幾時幾分)</span>${onoff('text',f.text)}</div>
+      <div class="field"><span class="lab">文字讀法(幾時幾分)</span>${onoff('text',f.text)}</div>
       <div class="field"><span class="lab">小鐘的臉</span>${onoff('face',f.face)}</div>
       <div class="field"><span class="lab">生活小提示(上午、下午做什麼)</span>${onoff('tip',f.tip)}</div>
       <div class="field"><span class="lab">長針走法</span><div class="seg">${[[60,'整點'],[30,'半點'],[5,'每 5 分鐘'],[1,'每 1 分鐘']].map(([v,l])=>`<button class="tog" data-f="snap" data-v="${v}" aria-pressed="${f.snap===v}">${l}</button>`).join('')}</div></div>
