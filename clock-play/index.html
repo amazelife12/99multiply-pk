@@ -97,6 +97,30 @@ h1,h2{margin:0;line-height:1.25;text-wrap:balance}
 .tog{background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:6px 16px;font-size:16px;font-weight:700}
 .tog[aria-pressed="true"]{background:var(--sky);border-color:var(--hour);color:var(--hour)}
 .hwtext{width:100%;font:inherit;font-size:14px;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--surface);color:var(--ink)}
+/* 手機:設定從畫面下方升起,時鐘留在上方,一進來就看得到 */
+@media (max-width:760px){
+  .top{flex-wrap:nowrap;align-items:center;margin-bottom:8px}
+  .top h1{font-size:26px}
+  .top p{display:none}
+  .top .ghost{padding:6px 12px;font-size:15px;white-space:nowrap}
+  .sec{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:42vh;max-height:42dvh;overflow-y:auto;overscroll-behavior:contain;
+    border-radius:22px 22px 0 0;border-width:3px 0 0;border-color:var(--hour);box-shadow:0 -8px 24px rgba(15,29,41,.25);
+    display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;align-content:start;
+    padding:10px max(18px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+  .sec>.sechead,.sec>.seg,.sec>#out,.sec>.note,.sec>.field.wide{grid-column:1/-1}
+  .sec .lab{font-size:14px;line-height:1.3}
+  .sec .tog{padding:4px 12px;font-size:15px}
+  .sechead{position:sticky;top:-10px;background:var(--surface);z-index:1;padding:6px 0}
+  .play:not(.solo){padding-bottom:44vh;padding-bottom:44dvh}
+  .play:not(.solo) .clock{max-width:min(100%,28vh);max-width:min(100%,28dvh)}
+  .play:not(.solo) .lcd{font-size:1.6em}
+  .play:not(.solo) .live{min-height:2.4em}
+  .play:not(.solo) .card{padding:8px;gap:4px}
+  .play:not(.solo) .bubble{font-size:18px;padding:4px 14px;min-height:0}
+  .play:not(.solo) .tip{font-size:15px}
+  .play:not(.solo) .worker svg{width:44px;height:50px}
+  .play:not(.solo) .leftcol{gap:8px}
+}
 </style>
 </head><body>
 <div class="shell" id="app"></div>
@@ -254,7 +278,7 @@ function render(){
       <div class="field"><span class="lab">文字讀法(幾時幾分)</span>${onoff('text',f.text)}</div>
       <div class="field"><span class="lab">小鐘的臉</span>${onoff('face',f.face)}</div>
       <div class="field"><span class="lab">生活小提示(上午、下午做什麼)</span>${onoff('tip',f.tip)}</div>
-      <div class="field"><span class="lab">長針走法</span><div class="seg">${[[60,'整點'],[30,'半點'],[5,'每 5 分鐘'],[1,'每 1 分鐘']].map(([v,l])=>`<button class="tog" data-f="snap" data-v="${v}" aria-pressed="${f.snap===v}">${l}</button>`).join('')}</div></div>
+      <div class="field wide"><span class="lab">長針走法</span><div class="seg">${[[60,'整點'],[30,'半點'],[5,'每 5 分鐘'],[1,'每 1 分鐘']].map(([v,l])=>`<button class="tog" data-f="snap" data-v="${v}" aria-pressed="${f.snap===v}">${l}</button>`).join('')}</div></div>
       <div class="field"><span class="lab">聲音</span>${onoff('sound',f.sound)}</div>
       <div class="seg"><button class="ghost" data-act="reset">撥回 12:00</button>${fromLink?'':'<button class="ghost" data-act="link">複製這個設定的連結</button>'}</div>
       <div id="out"></div>
@@ -277,10 +301,6 @@ app.addEventListener('click',e=>{
   if(d.f){ const v=d.v; cfg[d.f]= v==='true'?true: v==='false'?false : +v; save(); render(); return; }
   if(d.act==='panel'){
     cfg.panel=!cfg.panel; save(); render();
-    /* 手機上設定排在時鐘下面:展開時自動捲到設定,收起時回到時鐘 */
-    const calm=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
-    const target=cfg.panel?$('.play .sec'):$('.card');
-    if(target) target.scrollIntoView({behavior:calm,block:'start'});
   }
   if(d.act==='reset'){ F.hr=0; F.mn=0; cheerText=''; render(); }
   if(d.act==='link') makeLink();
