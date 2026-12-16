@@ -163,14 +163,6 @@ let R = null;
 const HW_KEYS=['format','count','seconds','perQ','wrong','types','mins','hint','note'];
 let hwMode=false, fromHW=!/[?&]menu=1/.test(location.search);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-/* 依課程快速設定 */
-const PRESETS=[
-  ['a','幾時幾分:整點、半點',{types:['set','digital'],mins:['hour','half']}],
-  ['b','幾時幾分:每 5 分鐘',{types:['set','digital'],mins:['hour','half','five']}],
-  ['c','幾時幾分:每 1 分鐘',{types:['set','digital'],mins:['hour','half','five','any']}],
-  ['d','經過的時間:整點、半點',{types:['after','before'],mins:['hour','half']}],
-  ['e','經過的時間:含分鐘',{types:['after','before'],mins:['hour','half','five']}]
-];
 { const HW=new URLSearchParams(location.search).get('hw');
   if(HW){ try{ const o=JSON.parse(decodeURIComponent(escape(atob(HW)))); const c={};
     HW_KEYS.forEach(k=>{ if(o[k]!==undefined) c[k]=o[k]; }); cfg=normalize(Object.assign({},cfg,c)); fromHW=true; hwMode=true; }catch(e){} } }
@@ -289,7 +281,6 @@ function renderSetup(){
       <div class="field"><span class="lab">答錯時</span>${seg('wrong',[['retry','可以再撥一次'],['next','公布答案,換下一題']],c.wrong)}</div>
     </section>
     <section class="sec">
-      <div class="field"><span class="lab">依課程快速設定(再微調也可以)</span><div class="seg">${PRESETS.map(p=>`<button class="tog" data-preset="${p[0]}">${p[1]}</button>`).join('')}</div></div>
       <div class="field"><span class="lab">題型(可多選)</span>${multi('types',TYPES,c.types)}</div>
       <div class="field"><span class="lab">時刻範圍(可多選)</span>${multi('mins',MINS,c.mins)}
         <p class="note">「再過一段時間」和「往前推算」的經過時間,會跟著範圍變化:整點只有整小時,加上半點會有 30 分鐘、1 小時 30 分鐘。</p></div>
@@ -455,7 +446,6 @@ function renderResults(){
 app.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b||b.disabled) return;
   const d=b.dataset;
-  if(d.preset){ const p=PRESETS.find(x=>x[0]===d.preset); cfg.types=p[2].types.slice(); cfg.mins=p[2].mins.slice(); cfg.note=p[1]; renderSetup(); return; }
   if(d.set){ const v=d.val; cfg[d.set]= v==='true'?true: v==='false'?false : (isNaN(+v)?v:+v); renderSetup(); return; }
   if(d.tog){ const a=cfg[d.tog], i=a.indexOf(d.val); if(i>=0){ if(a.length>1) a.splice(i,1); } else a.push(d.val); renderSetup(); return; }
   switch(d.act){
