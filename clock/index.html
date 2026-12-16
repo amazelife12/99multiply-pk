@@ -288,7 +288,7 @@ function renderSetup(){
       <div class="field"><span class="lab">每題限時</span>${seg('perQ',[[0,'不限'],[15,'15 秒'],[20,'20 秒'],[30,'30 秒'],[45,'45 秒'],[60,'60 秒']],c.perQ)}</div>
       <div class="field"><span class="lab">答錯時</span>${seg('wrong',[['retry','可以再撥一次'],['next','公布答案,換下一題']],c.wrong)}</div>
     </section>
-    <section class="sec"><h2>題目內容</h2>
+    <section class="sec">
       <div class="field"><span class="lab">依課程快速設定(再微調也可以)</span><div class="seg">${PRESETS.map(p=>`<button class="tog" data-preset="${p[0]}">${p[1]}</button>`).join('')}</div></div>
       <div class="field"><span class="lab">題型(可多選)</span>${multi('types',TYPES,c.types)}</div>
       <div class="field"><span class="lab">時刻範圍(可多選)</span>${multi('mins',MINS,c.mins)}
