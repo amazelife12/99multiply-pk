@@ -97,12 +97,26 @@ h1,h2{margin:0;line-height:1.25;text-wrap:balance}
 .tog{background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:6px 16px;font-size:16px;font-weight:700}
 .tog[aria-pressed="true"]{background:var(--sky);border-color:var(--hour);color:var(--hour)}
 .hwtext{width:100%;font:inherit;font-size:14px;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--surface);color:var(--ink)}
+/* 右上角的小設定按鈕和蹲在面板上的施工人員,只在手機出現 */
+.topr{display:flex;align-items:center;gap:8px}
+.setbtn.mini{display:none;white-space:nowrap;flex:none;padding:4px 12px;font-size:15px;border-width:2px;outline-width:2px;outline-offset:3px;box-shadow:0 2px 0 #2b1d00;letter-spacing:.04em}
+.setbtn.mini[aria-expanded="true"]{box-shadow:0 2px 0 var(--ink)}
+.sheetw{display:none}
 /* 手機:設定從畫面下方升起,時鐘留在上方,一進來就看得到 */
 @media (max-width:760px){
-  .top{flex-wrap:nowrap;align-items:center;margin-bottom:8px}
+  .top{flex-wrap:nowrap;align-items:center;margin-bottom:8px;gap:8px}
+  .setbtn.mini{display:inline-flex}
+  .setbar{display:none}
+  .sheetw{display:block;position:fixed;bottom:42vh;bottom:42dvh;z-index:11;pointer-events:none}
+  .sheetw.l{left:max(10px,env(safe-area-inset-left,0px))}
+  .sheetw.r{right:max(10px,env(safe-area-inset-right,0px))}
+  .sheetw svg{width:46px;height:52px}
   .top h1{font-size:26px}
   .top p{display:none}
-  .top .ghost{padding:6px 12px;font-size:15px;white-space:nowrap}
+  .top .ghost{padding:5px 10px;font-size:14px;white-space:nowrap}
+  .top h1{white-space:nowrap}
+  .top h1{font-size:clamp(20px,6vw,26px)}
+  .topr{gap:6px;flex:none}
   .sec{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:42vh;max-height:42dvh;overflow-y:auto;overscroll-behavior:contain;
     border-radius:22px 22px 0 0;border-width:3px 0 0;border-color:var(--hour);box-shadow:0 -8px 24px rgba(15,29,41,.25);
     display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;align-content:start;
@@ -118,7 +132,6 @@ h1,h2{margin:0;line-height:1.25;text-wrap:balance}
   .play:not(.solo) .card{padding:8px;gap:4px}
   .play:not(.solo) .bubble{font-size:18px;padding:4px 14px;min-height:0}
   .play:not(.solo) .tip{font-size:15px}
-  .play:not(.solo) .worker svg{width:44px;height:50px}
   .play:not(.solo) .leftcol{gap:8px}
 }
 </style>
@@ -265,13 +278,14 @@ function onRelease(){
 }
 function render(){
   const f=cfg;
-  app.innerHTML=`<div class="top">${CLOUD_BIG}<div><h1>動手撥撥看</h1><p>拖曳藍色的短針和紅色的長針,看看時間怎麼變。</p></div>${fromLink?'':'<a class="ghost" href="../">← 所有遊戲</a>'}</div>
+  app.innerHTML=`<div class="top">${CLOUD_BIG}<div><h1>動手撥撥看</h1><p>拖曳藍色的短針和紅色的長針,看看時間怎麼變。</p></div><div class="topr"><button class="setbtn mini" data-act="panel" aria-expanded="${f.panel}" aria-label="設定,${f.panel?'按一下收起':'按一下展開'}">${GEAR.replace('width="26" height="26"','width="20" height="20"')}<span>設定</span></button>${fromLink?'':'<a class="ghost" href="../">← 所有遊戲</a>'}</div></div>
   <div class="play${f.panel?'':' solo'}">
     <div class="leftcol">
       <div class="card"><div class="live" id="lcd"></div><div class="wrap" id="wrap"></div>
         <div class="bubble" id="bubble"></div><div id="tip"></div></div>
       <div class="setbar"><span class="worker l">${WORKER}</span><button class="setbtn" data-act="panel" aria-expanded="${f.panel}" aria-label="設定,${f.panel?'按一下收起':'按一下展開'}">${GEAR}<span>設定</span></button><span class="worker r">${WORKER}</span></div>
     </div>
+    ${f.panel?`<span class="worker sheetw l">${WORKER}</span><span class="worker sheetw r">${WORKER}</span>`:''}
     <section class="sec" ${f.panel?'':'hidden'}><div class="sechead"><h2>怎麼看時間</h2><button class="ghost" data-act="panel">收起 ▲</button></div>
       <div class="field"><span class="lab">分鐘數字(外圈 0 到 59)</span>${onoff('ring',f.ring)}</div>
       <div class="field"><span class="lab">電子鐘</span>${onoff('digital',f.digital)}</div>
