@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>九九乘法大PK</title>
+<script>if(/[?&]hw=/.test(location.search))document.documentElement.classList.add("hw")</script>
 <meta name="claude:search" content="九九乘法分組對戰遊戲，老師可設定 2 到 6 組，畫面依組數分成區塊，各組選手用計算機排列的數字鍵盤同時作答。老師可自訂並儲存比賽方式：分組賽、固定題數或限時，每題秒數、答錯處理、題目範圍、答對答錯與名次計分，成績可單場計算或累積多輪後結算。答錯會有紅色打叉快閃，每組題目各自隨機，答對或時間到自動跳下一題，並累計各組總成績與排行榜。適合教室大螢幕或觸控白板的數學競賽。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Sans+TC:wght@500;900&display=swap" rel="stylesheet">
@@ -28,6 +29,7 @@ header .btn.lt{color:var(--dk)}
 .clock.warn{background:var(--red);color:#fff}
 .clock[hidden]{display:none}
 .homeLink{display:inline-block;font-weight:900;color:var(--ink);text-decoration:underline;margin:0 0 6px;min-height:44px;line-height:44px}
+.hw #aHome,.hw .homeLink{display:none!important}
 #aHome{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
 body:has(#bStop:not([hidden])) #aHome{display:none}
 </style>

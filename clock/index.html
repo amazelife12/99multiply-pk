@@ -125,6 +125,7 @@ a.ghost{text-decoration:none;color:inherit;display:inline-block}
 .sumul b{color:var(--muted);font-size:15px;margin-right:8px}
 .hwtext{width:100%;font:inherit;font-size:14px;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--surface);color:var(--ink)}
 body{margin:0}
+.notein{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 </style>
 
 </head><body>
@@ -146,21 +147,31 @@ const store = {
 const TYPES=[['set','撥出指定時刻','例:撥出 9 時 3 分'],['digital','數字鐘撥成時鐘','例:數字鐘 9:03'],['after','再過一段時間','撥出結束時間'],['before','往前推算','撥出開始時間']];
 const MINS=[['hour','整點'],['half','半點'],['five','每 5 分鐘'],['any','每 1 分鐘']];
 const DEFAULTS={ format:'count', count:10, seconds:90, perQ:0, wrong:'retry',
-  types:['set','digital','after','before'], mins:['hour','half'], hint:'wrong', live:true, sound:true };
+  types:['set','digital','after','before'], mins:['hour','half'], hint:'wrong', live:true, sound:true, note:'' };
 function normalize(c){
   const o=Object.assign(JSON.parse(JSON.stringify(DEFAULTS)),c||{});
   o.types=o.types.filter(x=>TYPES.some(t=>t[0]===x)); if(!o.types.length) o.types=['set'];
   o.mins=o.mins.filter(x=>MINS.some(t=>t[0]===x)); if(!o.mins.length) o.mins=['hour'];
+  o.note=String(o.note||'').slice(0,40);
   return o;
 }
 let cfg = normalize(store.get('clock-practice:last'));
 let R = null;
 /* 作業連結:老師把設定編進網址,家長打開就套用 */
-const HW_KEYS=['format','count','seconds','perQ','wrong','types','mins','hint','live'];
-let hwMode=false;
+const HW_KEYS=['format','count','seconds','perQ','wrong','types','mins','hint','live','note'];
+let hwMode=false, fromHW=false;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* 依課程快速設定 */
+const PRESETS=[
+  ['a','幾時幾分:整點、半點',{types:['set','digital'],mins:['hour','half']}],
+  ['b','幾時幾分:每 5 分鐘',{types:['set','digital'],mins:['hour','half','five']}],
+  ['c','幾時幾分:每 1 分鐘',{types:['set','digital'],mins:['hour','half','five','any']}],
+  ['d','經過的時間:整點、半點',{types:['after','before'],mins:['hour','half']}],
+  ['e','經過的時間:含分鐘',{types:['after','before'],mins:['hour','half','five']}]
+];
 { const HW=new URLSearchParams(location.search).get('hw');
   if(HW){ try{ const o=JSON.parse(decodeURIComponent(escape(atob(HW)))); const c={};
-    HW_KEYS.forEach(k=>{ if(o[k]!==undefined) c[k]=o[k]; }); cfg=normalize(Object.assign({},cfg,c)); hwMode=true; }catch(e){} } }
+    HW_KEYS.forEach(k=>{ if(o[k]!==undefined) c[k]=o[k]; }); cfg=normalize(Object.assign({},cfg,c)); hwMode=true; fromHW=true; }catch(e){} } }
 function makeHW(){
   const o={}; HW_KEYS.forEach(k=>o[k]=cfg[k]);
   const enc=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
@@ -264,7 +275,7 @@ const multi=(key,opts,cur)=>`<div class="seg">${opts.map(o=>`<button class="tog"
 function renderSetup(){
   const c=cfg;
   app.innerHTML=`
-  <div class="top"><div><h1>時鐘小旅行</h1><p>直接撥動時鐘的指針來作答。老師先設定題目,小朋友再開始練習。</p></div><a class="ghost" href="../">← 所有遊戲</a></div>
+  <div class="top"><div><h1>時鐘小旅行</h1><p>直接撥動時鐘的指針來作答。老師先設定題目,小朋友再開始練習。</p></div>${fromHW?'':'<a class="ghost" href="../">← 所有遊戲</a>'}</div>
   <div class="grid2">
     <section class="sec"><h2>練習設定</h2>
       <div class="field"><span class="lab">練習方式</span>${seg('format',[['count','做完指定題數'],['timed','限時,看答對幾題']],c.format)}</div>
@@ -275,6 +286,7 @@ function renderSetup(){
       <div class="field"><span class="lab">答錯時</span>${seg('wrong',[['retry','可以再撥一次'],['next','公布答案,換下一題']],c.wrong)}</div>
     </section>
     <section class="sec"><h2>題目內容</h2>
+      <div class="field"><span class="lab">依課程快速設定(再微調也可以)</span><div class="seg">${PRESETS.map(p=>`<button class="tog" data-preset="${p[0]}">${p[1]}</button>`).join('')}</div></div>
       <div class="field"><span class="lab">題型(可多選)</span>${multi('types',TYPES,c.types)}</div>
       <div class="field"><span class="lab">時刻範圍(可多選)</span>${multi('mins',MINS,c.mins)}
         <p class="note">「再過一段時間」和「往前推算」的經過時間,會跟著範圍變化:整點只有整小時,加上半點會有 30 分鐘、1 小時 30 分鐘。</p></div>
@@ -287,16 +299,18 @@ function renderSetup(){
     <button class="ghost" data-act="save">另存為常用設定</button>
     <button class="ghost" data-act="load" ${store.get('clock-practice:preset')?'':'disabled'}>載入常用設定</button>
     <span class="note" id="msg" role="status"></span>
+    <label class="note" for="note" style="flex:1 1 220px;display:flex;gap:8px;align-items:center">給家長的話<input id="note" class="notein" maxlength="40" placeholder="例:第 8 單元 8-1 幾時幾分" value="${esc(c.note)}"></label>
     <button class="ghost" data-act="hw">產生作業連結</button>
     <button class="primary" data-act="start">開始練習</button>
   </div>
   <div id="hwOut" style="margin-top:12px"></div>`;
+  $('#note').addEventListener('input',e=>{ cfg.note=e.target.value.slice(0,40); });
 }
 const nameOf=(list,keys)=>keys.map(k=>list.find(x=>x[0]===k)[1]).join('、');
 function renderHW(){
   const c=cfg;
-  app.innerHTML=`<div class="top"><div><h1>時鐘小旅行</h1><p>直接撥動時鐘的指針來作答。</p></div><a class="ghost" href="../">← 所有遊戲</a></div>
-  <div class="card"><h2>老師出的練習</h2>
+  app.innerHTML=`<div class="top"><div><h1>時鐘小旅行</h1><p>直接撥動時鐘的指針來作答。</p></div></div>
+  <div class="card"><h2>${c.note?esc(c.note):'老師出的練習'}</h2>${c.note?'<p class="note" style="margin:0">老師出的練習</p>':''}
     <ul class="sumul">
       <li><b>題數</b>${c.format==='count'?`${c.count} 題`:`限時 ${fmtSec(c.seconds)}`}</li>
       <li><b>題型</b>${nameOf(TYPES,c.types)}</li>
@@ -435,7 +449,7 @@ function renderResults(){
       <p class="note">金色:一次答對。綠色:再試一次答對。紅色:要再練習。灰色:還沒做。</p>`:''}
     ${R.misses.length?`<div class="miss"><h3>要再練習的題目</h3><ul>${R.misses.map(m=>`<li>${m.text}<br>正確答案:<b>${m.ans}</b></li>`).join('')}</ul></div>`:''}
     <div class="actions" style="justify-content:center">
-      <a class="ghost" href="../">所有遊戲</a>
+      ${fromHW?'':'<a class="ghost" href="../">所有遊戲</a>'}
       ${hwMode?'':'<button class="ghost" data-act="adjust">調整設定</button>'}
       <button class="primary" data-act="start" style="margin-left:0">再練一次</button>
     </div></div>`;
@@ -445,6 +459,7 @@ function renderResults(){
 app.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b||b.disabled) return;
   const d=b.dataset;
+  if(d.preset){ const p=PRESETS.find(x=>x[0]===d.preset); cfg.types=p[2].types.slice(); cfg.mins=p[2].mins.slice(); cfg.note=p[1]; renderSetup(); return; }
   if(d.set){ const v=d.val; cfg[d.set]= v==='true'?true: v==='false'?false : (isNaN(+v)?v:+v); renderSetup(); return; }
   if(d.tog){ const a=cfg[d.tog], i=a.indexOf(d.val); if(i>=0){ if(a.length>1) a.splice(i,1); } else a.push(d.val); renderSetup(); return; }
   switch(d.act){
