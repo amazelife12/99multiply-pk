@@ -69,7 +69,7 @@ h1,h2{margin:0;text-wrap:balance;line-height:1.25}
 .dots{display:flex;gap:6px;max-width:680px;margin:0 auto 12px}
 .dots i{flex:1;height:12px;border-radius:6px;background:var(--line)}
 .dots i.now{background:var(--hour)} .dots i.first{background:var(--gold)} .dots i.second{background:var(--ok)} .dots i.miss{background:var(--minute)}
-.team{position:relative;max-width:680px;margin:0 auto;background:var(--surface);border:3px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
+.team{position:relative;max-width:680px;margin:0 auto;background:var(--surface);border:3px solid var(--line);border-radius:22px;overflow:hidden;overflow:clip;display:flex;flex-direction:column}
 .thead{background:var(--green);color:var(--on-green);display:flex;align-items:center;gap:10px;padding:6px 16px;font-weight:900}
 .thead .tn{flex:1;font-size:20px}
 .thead .tp{font-size:16px;font-weight:700}
@@ -82,7 +82,20 @@ h1,h2{margin:0;text-wrap:balance;line-height:1.25}
 .arrow{font-size:28px;font-weight:900;color:var(--minute)}
 .tbody .prompt{margin:0;width:100%;text-align:center;font-size:clamp(22px,4.6vw,32px);font-weight:900;line-height:1.5;text-wrap:balance;background:var(--sky);border:3px solid var(--gold);border-radius:18px;padding:10px 14px}
 .tbody .prompt b{color:var(--hour)}
-.tbody .primary{width:100%;max-width:360px}
+.tbody .primary{width:100%;max-width:360px;position:sticky;bottom:10px;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+/* 手機:壓縮上方區域,讓時鐘和確定鈕一眼看得到 */
+@media (max-width:600px){
+  .pbar{flex-wrap:nowrap;gap:8px;margin-bottom:8px}
+  .pbar .kind{font-size:15px;white-space:nowrap}
+  .timer{font-size:22px;padding:0 10px}
+  .pbar .ghost{padding:6px 12px;font-size:15px;white-space:nowrap}
+  .dots{margin-bottom:8px}.dots i{height:8px}
+  .thead{padding:4px 14px}.thead .tn{font-size:18px}
+  .tbody{padding:8px 12px 12px;gap:8px}
+  .tbody .prompt{font-size:clamp(19px,5vw,24px);padding:8px 12px;line-height:1.4}
+  .mainc .clock{max-width:min(100%,42dvh)}
+  .refc .clock{max-width:96px}
+}
 .clock{width:100%;max-width:460px;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 .refc .clock{max-width:130px}
 .face{fill:var(--surface);stroke:var(--muted);stroke-width:4}
@@ -453,10 +466,7 @@ app.addEventListener('click',e=>{
     case 'save': store.set('clock-practice:preset',normalize(cfg)); renderSetup(); $('#msg').textContent='已儲存常用設定。'; break;
     case 'load': { const p=store.get('clock-practice:preset'); if(p){ cfg=normalize(p); renderSetup(); $('#msg').textContent='已載入常用設定。'; } break; }
     case 'submit': if(R) submit(R.teams[0]); break;
-    case 'end':
-      if(!R.endArm){ R.endArm=true; b.textContent='再按一次,確定結束'; setTimeout(()=>{ if(R&&!R.over){ R.endArm=false; const x=$('#endbtn'); if(x) x.textContent='結束練習'; } },3000); }
-      else endRound();
-      break;
+    case 'end': endRound(); break;
     case 'adjust': hwMode=false; renderSetup(); break;
     case 'hw': makeHW(); break;
   }
