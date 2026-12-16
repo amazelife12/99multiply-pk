@@ -335,7 +335,7 @@ function renderFree(){
       <div class="field"><span class="lab">分鐘數字(外圈 0 到 59)</span>${onoff('ring',f.ring)}</div>
       <div class="field"><span class="lab">電子鐘</span>${onoff('digital',f.digital)}</div>
       <div class="field"><span class="lab">文字讀法(幾時幾分)</span>${onoff('text',f.text)}</div>
-      <div class="field"><span class="lab">長針會停在</span><div class="seg">${[[60,'整點'],[30,'半點'],[5,'每 5 分鐘'],[1,'每 1 分鐘']].map(([v,l])=>`<button class="tog" data-f="snap" data-v="${v}" aria-pressed="${f.snap===v}">${l}</button>`).join('')}</div></div>
+      <div class="field"><span class="lab">長針走法</span><div class="seg">${[[60,'整點'],[30,'半點'],[5,'每 5 分鐘'],[1,'每 1 分鐘']].map(([v,l])=>`<button class="tog" data-f="snap" data-v="${v}" aria-pressed="${f.snap===v}">${l}</button>`).join('')}</div></div>
       <div class="seg"><button class="ghost" data-act="freereset">撥回 12:00</button>${fromHW?'':'<button class="ghost" data-act="freelink">複製這個設定的連結</button>'}</div>
       <div id="hwOut"></div>
       <p class="note">長針走一圈是 60 分鐘,短針就走一大格,是 1 小時。</p>
