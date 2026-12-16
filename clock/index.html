@@ -75,13 +75,14 @@ h1,h2{margin:0;text-wrap:balance;line-height:1.25}
 .thead .tp{font-size:16px;font-weight:700}
 .qbar{height:8px;background:var(--line)} .qbar i{display:block;height:100%;width:100%;background:var(--green);transition:width .25s linear}
 .tbody{padding:10px 14px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}
-.tbody .live{min-height:2em;font-size:19px;font-weight:700;display:flex;gap:8px;align-items:center}
+.tbody .live{min-height:1.6em;font-size:15px;font-weight:700;color:var(--muted);display:flex;gap:8px;align-items:center}
 .cl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
 .mainc{flex:1 1 0;min-width:0;display:flex;justify-content:center}
 .refc{display:flex;flex-direction:column;align-items:center;width:26%;max-width:130px}
 .refc .cap{font-size:14px;font-weight:700;color:var(--muted)}
 .arrow{font-size:28px;font-weight:900;color:var(--minute)}
-.tbody .prompt{margin:0;text-align:center;font-size:clamp(20px,3.2vw,26px);font-weight:700;line-height:1.55;text-wrap:pretty}
+.tbody .prompt{margin:0;width:100%;text-align:center;font-size:clamp(22px,4.6vw,32px);font-weight:900;line-height:1.5;text-wrap:balance;background:var(--sky);border:3px solid var(--gold);border-radius:18px;padding:10px 14px}
+.tbody .prompt b{color:var(--hour)}
 .tbody .primary{width:100%;max-width:360px}
 .clock{width:100%;max-width:460px;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 .refc .clock{max-width:130px}
@@ -359,9 +360,9 @@ function nextQuestion(t){
   t.qEnd=cfg.perQ?Date.now()+cfg.perQ*1000:0;
   const q=t.q;
   $('#body-'+t.id).innerHTML=`
-    <div class="live" id="live-${t.id}"></div>
-    <div class="cl">${q.ref?`<div class="refc"><span class="cap">${q.ref.label}</span>${clockSVG({hr:q.ref.hr,mn:q.ref.mn,id:'r'+t.id})}</div><span class="arrow" aria-hidden="true">→</span>`:''}<div class="mainc" id="main-${t.id}"></div></div>
     <p class="prompt">${q.prompt}</p>
+    <div class="cl">${q.ref?`<div class="refc"><span class="cap">${q.ref.label}</span>${clockSVG({hr:q.ref.hr,mn:q.ref.mn,id:'r'+t.id})}</div><span class="arrow" aria-hidden="true">→</span>`:''}<div class="mainc" id="main-${t.id}"></div></div>
+    <div class="live" id="live-${t.id}"></div>
     <button class="primary" data-act="submit" data-i="${t.id}">確定</button>`;
   drawMain(t); header(t);
 }
