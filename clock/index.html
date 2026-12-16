@@ -127,6 +127,7 @@ a.ghost{text-decoration:none;color:inherit;display:inline-block}
 body{margin:0}
 [hidden]{display:none!important}
 .setbtn{background:var(--gold);color:#2b1d00;border:3px solid #2b1d00;border-radius:16px;padding:8px 20px;font-size:19px;font-weight:900;letter-spacing:.06em;outline:3px dashed var(--gold);outline-offset:4px;box-shadow:0 3px 0 #2b1d00}
+.setrow{margin-top:10px;padding:6px 8px 4px}
 .setbtn:hover{transform:translateY(-1px)}
 .setbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #2b1d00}
 .setbtn:focus-visible{outline:3px solid var(--hour);outline-offset:4px}
@@ -332,9 +333,9 @@ function syncFree(){
 }
 function renderFree(){
   const f=cfg.free;
-  app.innerHTML=`<div class="top"><div><h1>自由撥鐘</h1><p>拖曳藍色的短針和紅色的長針,看看時間怎麼變。</p></div><div class="seg"><button class="setbtn" data-act="freepanel" aria-expanded="${f.panel}">${f.panel?'▲ 隱藏設定':'▼ 顯示設定'}</button>${fromHW?'':'<button class="ghost" data-act="adjust">← 回設定</button>'}</div></div>
+  app.innerHTML=`<div class="top"><div><h1>自由撥鐘</h1><p>拖曳藍色的短針和紅色的長針,看看時間怎麼變。</p></div>${fromHW?'':'<button class="ghost" data-act="adjust">← 回設定</button>'}</div>
   <div class="free${f.panel?'':' solo'}">
-    <div class="freebox"><div id="fLcd" class="flive"></div><div id="fClock" class="cs"></div><div id="fText" class="reading"></div></div>
+    <div class="freebox"><div id="fLcd" class="flive"></div><div id="fClock" class="cs"></div><div id="fText" class="reading"></div><div class="setrow"><button class="setbtn" data-act="freepanel" aria-expanded="${f.panel}">${f.panel?'▲ 隱藏設定':'▼ 顯示設定'}</button></div></div>
     <section class="sec" ${f.panel?'':'hidden'}><h2>怎麼看時間</h2>
       <div class="field"><span class="lab">分鐘數字(外圈 0 到 59)</span>${onoff('ring',f.ring)}</div>
       <div class="field"><span class="lab">電子鐘</span>${onoff('digital',f.digital)}</div>
