@@ -125,8 +125,10 @@ a.ghost{text-decoration:none;color:inherit;display:inline-block}
 .sumul b{color:var(--muted);font-size:15px;margin-right:8px}
 .hwtext{width:100%;font:inherit;font-size:14px;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--surface);color:var(--ink)}
 body{margin:0}
+[hidden]{display:none!important}
 .free{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;max-width:1000px;margin:0 auto;align-items:start}
 @media (max-width:760px){.free{grid-template-columns:minmax(0,1fr)}}
+.free.solo{grid-template-columns:minmax(0,1fr);max-width:620px}
 .freebox{background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
 .freebox .clock{max-width:480px}
 .flive{min-height:3.2em;display:flex;align-items:center}
@@ -154,13 +156,13 @@ const store = {
 const TYPES=[['set','撥出指定時刻','例:撥出 9 時 3 分'],['digital','數字鐘撥成時鐘','例:數字鐘 9:03'],['after','再過一段時間','撥出結束時間'],['before','往前推算','撥出開始時間']];
 const MINS=[['hour','整點'],['half','半點'],['five','每 5 分鐘'],['any','每 1 分鐘']];
 const DEFAULTS={ format:'count', count:10, seconds:90, perQ:0, wrong:'retry',
-  types:['set','digital','after','before'], mins:['hour','half'], hint:'wrong', live:true, sound:true, note:'', free:{ring:false,digital:true,text:true,snap:5} };
+  types:['set','digital','after','before'], mins:['hour','half'], hint:'wrong', live:true, sound:true, note:'', free:{ring:false,digital:true,text:true,snap:5,panel:true} };
 function normalize(c){
   const o=Object.assign(JSON.parse(JSON.stringify(DEFAULTS)),c||{});
   o.types=o.types.filter(x=>TYPES.some(t=>t[0]===x)); if(!o.types.length) o.types=['set'];
   o.mins=o.mins.filter(x=>MINS.some(t=>t[0]===x)); if(!o.mins.length) o.mins=['hour'];
   o.note=String(o.note||'').slice(0,40);
-  o.free=Object.assign({ring:false,digital:true,text:true,snap:5},o.free||{});
+  o.free=Object.assign({ring:false,digital:true,text:true,snap:5,panel:true},o.free||{});
   if(![60,30,5,1].includes(+o.free.snap)) o.free.snap=5; o.free.snap=+o.free.snap;
   return o;
 }
@@ -326,10 +328,10 @@ function syncFree(){
 }
 function renderFree(){
   const f=cfg.free;
-  app.innerHTML=`<div class="top"><div><h1>自由撥鐘</h1><p>拖曳藍色的短針和紅色的長針,看看時間怎麼變。</p></div>${fromHW?'':'<button class="ghost" data-act="adjust">← 回設定</button>'}</div>
-  <div class="free">
+  app.innerHTML=`<div class="top"><div><h1>自由撥鐘</h1><p>拖曳藍色的短針和紅色的長針,看看時間怎麼變。</p></div><div class="seg"><button class="tog" data-act="freepanel" aria-pressed="${f.panel}">${f.panel?'隱藏設定':'顯示設定'}</button>${fromHW?'':'<button class="ghost" data-act="adjust">← 回設定</button>'}</div></div>
+  <div class="free${f.panel?'':' solo'}">
     <div class="freebox"><div id="fLcd" class="flive"></div><div id="fClock" class="cs"></div><div id="fText" class="reading"></div></div>
-    <section class="sec"><h2>怎麼看時間</h2>
+    <section class="sec" ${f.panel?'':'hidden'}><h2>怎麼看時間</h2>
       <div class="field"><span class="lab">分鐘數字(外圈 0 到 59)</span>${onoff('ring',f.ring)}</div>
       <div class="field"><span class="lab">電子鐘</span>${onoff('digital',f.digital)}</div>
       <div class="field"><span class="lab">文字讀法(幾時幾分)</span>${onoff('text',f.text)}</div>
@@ -519,6 +521,7 @@ app.addEventListener('click',e=>{
     case 'adjust': hwMode=false; freeMode=false; renderSetup(); break;
     case 'hw': makeHW(); break;
     case 'free': renderFree(); break;
+    case 'freepanel': cfg.free.panel=!cfg.free.panel; store.set('clock-practice:last',cfg); renderFree(); break;
     case 'freereset': F.hr=0; F.mn=0; renderFree(); break;
     case 'freelink': freeLink(); break;
   }
