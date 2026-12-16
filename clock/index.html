@@ -75,7 +75,6 @@ h1,h2{margin:0;text-wrap:balance;line-height:1.25}
 .thead .tp{font-size:16px;font-weight:700}
 .qbar{height:8px;background:var(--line)} .qbar i{display:block;height:100%;width:100%;background:var(--green);transition:width .25s linear}
 .tbody{padding:10px 14px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}
-.tbody .live{min-height:1.6em;font-size:15px;font-weight:700;color:var(--muted);display:flex;gap:8px;align-items:center}
 .cl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
 .mainc{flex:1 1 0;min-width:0;display:flex;justify-content:center}
 .refc{display:flex;flex-direction:column;align-items:center;width:26%;max-width:130px}
@@ -150,7 +149,7 @@ const store = {
 const TYPES=[['set','撥出指定時刻','例:撥出 9 時 3 分'],['digital','數字鐘撥成時鐘','例:數字鐘 9:03'],['after','再過一段時間','撥出結束時間'],['before','往前推算','撥出開始時間']];
 const MINS=[['hour','整點'],['half','半點'],['five','每 5 分鐘'],['any','每 1 分鐘']];
 const DEFAULTS={ format:'count', count:10, seconds:90, perQ:0, wrong:'retry',
-  types:['set','digital','after','before'], mins:['hour','half'], hint:'wrong', live:true, sound:true, note:'' };
+  types:['set','digital','after','before'], mins:['hour','half'], hint:'wrong', sound:true, note:'' };
 function normalize(c){
   const o=Object.assign(JSON.parse(JSON.stringify(DEFAULTS)),c||{});
   o.types=o.types.filter(x=>TYPES.some(t=>t[0]===x)); if(!o.types.length) o.types=['set'];
@@ -161,7 +160,7 @@ function normalize(c){
 let cfg = normalize(store.get('clock-practice:last'));
 let R = null;
 /* 作業連結:老師把設定編進網址,家長打開就套用 */
-const HW_KEYS=['format','count','seconds','perQ','wrong','types','mins','hint','live','note'];
+const HW_KEYS=['format','count','seconds','perQ','wrong','types','mins','hint','note'];
 let hwMode=false, fromHW=!/[?&]menu=1/.test(location.search);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 依課程快速設定 */
@@ -295,7 +294,6 @@ function renderSetup(){
       <div class="field"><span class="lab">時刻範圍(可多選)</span>${multi('mins',MINS,c.mins)}
         <p class="note">「再過一段時間」和「往前推算」的經過時間,會跟著範圍變化:整點只有整小時,加上半點會有 30 分鐘、1 小時 30 分鐘。</p></div>
       <div class="field"><span class="lab">分鐘數字提示(時鐘外圈 0 到 59)</span>${seg('hint',[['off','不顯示'],['wrong','答錯後顯示'],['on','一直顯示']],c.hint)}</div>
-      <div class="field"><span class="lab">顯示「你撥的是」數字鐘</span>${seg('live',[[true,'顯示'],[false,'隱藏']],c.live)}</div>
       <div class="field"><span class="lab">音效</span>${seg('sound',[[true,'開'],[false,'關']],c.sound)}</div>
     </section>
   </div>
@@ -362,7 +360,6 @@ function nextQuestion(t){
   $('#body-'+t.id).innerHTML=`
     <p class="prompt">${q.prompt}</p>
     <div class="cl">${q.ref?`<div class="refc"><span class="cap">${q.ref.label}</span>${clockSVG({hr:q.ref.hr,mn:q.ref.mn,id:'r'+t.id})}</div><span class="arrow" aria-hidden="true">→</span>`:''}<div class="mainc" id="main-${t.id}"></div></div>
-    <div class="live" id="live-${t.id}"></div>
     <button class="primary" data-act="submit" data-i="${t.id}">確定</button>`;
   drawMain(t); header(t);
 }
@@ -370,12 +367,7 @@ const snap = () => cfg.mins.includes('any')?1:5;
 function drawMain(t){
   const id='c'+t.id;
   $('#main-'+t.id).innerHTML=clockSVG({hr:t.cur.hr,mn:t.cur.mn,ring:t.ring,handles:!t.locked,id});
-  if(!t.locked) attachDrag(id,t.cur,snap(),()=>readout(t));
-  readout(t);
-}
-function readout(t){
-  const r=$('#live-'+t.id); if(!r) return;
-  r.innerHTML = cfg.live ? `你撥的是 <span class="lcd">${h12(t.cur.hr)}:${pad(t.cur.mn)}</span>` : '';
+  if(!t.locked) attachDrag(id,t.cur,snap(),()=>{});
 }
 function header(t){
   $('#tp-0').textContent = cfg.format==='count' ? `第 ${Math.min(t.qi+1,cfg.count)} / ${cfg.count} 題` : `第 ${t.qi+1} 題`;
