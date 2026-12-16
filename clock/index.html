@@ -160,7 +160,7 @@ let cfg = normalize(store.get('clock-practice:last'));
 let R = null;
 /* 作業連結:老師把設定編進網址,家長打開就套用 */
 const HW_KEYS=['format','count','seconds','perQ','wrong','types','mins','hint','live','note'];
-let hwMode=false, fromHW=false;
+let hwMode=false, fromHW=!/[?&]menu=1/.test(location.search);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 依課程快速設定 */
 const PRESETS=[

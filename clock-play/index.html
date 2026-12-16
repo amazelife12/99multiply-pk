@@ -156,7 +156,7 @@ function normalize(o){
   return f;
 }
 let cfg=normalize(store.get('clock-play:cfg'));
-let fromLink=false;
+let fromLink=false; const toHub=/[?&]menu=1/.test(location.search);
 { const HW=new URLSearchParams(location.search).get('hw');
   if(HW){ try{ const o=JSON.parse(decodeURIComponent(escape(atob(HW)))); cfg=normalize(o); fromLink=true; }catch(e){} } }
 const save=()=>store.set('clock-play:cfg',cfg);
@@ -278,7 +278,7 @@ function onRelease(){
 }
 function render(){
   const f=cfg;
-  app.innerHTML=`<div class="top">${CLOUD_BIG}<div><h1>動手撥撥看</h1><p>拖曳藍色的短針和紅色的長針,看看時間怎麼變。</p></div><div class="topr"><button class="setbtn mini" data-act="panel" aria-expanded="${f.panel}" aria-label="設定,${f.panel?'按一下收起':'按一下展開'}">${GEAR.replace('width="26" height="26"','width="20" height="20"')}<span>設定</span></button>${fromLink?'':'<a class="ghost" href="../">← 所有遊戲</a>'}</div></div>
+  app.innerHTML=`<div class="top">${CLOUD_BIG}<div><h1>動手撥撥看</h1><p>拖曳藍色的短針和紅色的長針,看看時間怎麼變。</p></div><div class="topr"><button class="setbtn mini" data-act="panel" aria-expanded="${f.panel}" aria-label="設定,${f.panel?'按一下收起':'按一下展開'}">${GEAR.replace('width="26" height="26"','width="20" height="20"')}<span>設定</span></button>${fromLink||!toHub?'':'<a class="ghost" href="../">← 所有遊戲</a>'}</div></div>
   <div class="play${f.panel?'':' solo'}">
     <div class="leftcol">
       <div class="card"><div class="live" id="lcd"></div><div class="wrap" id="wrap"></div>
