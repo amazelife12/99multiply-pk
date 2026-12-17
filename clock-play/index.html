@@ -2,12 +2,12 @@
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>動手撥撥看</title>
 <script>
-/* 動手撥撥看已併入時鐘頁。舊連結自動轉過去,舊的設定連結也會一起帶過去。 */
+/* 動手撥撥看已併入時鐘頁(oclock)。舊連結自動轉過去,舊的設定連結也一起帶過去。 */
 (function(){
-  var q=location.search, m=q.match(/[?&]hw=([^&]*)/), to='../clock/?play=1';
+  var B='https://amazelife12.github.io/oclock/', q=location.search, m=q.match(/[?&]hw=([^&]*)/), to=B+'?play=1';
   if(m){ try{ var o=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
-    to='../clock/?hw='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({mode:'play',play:o}))))); }catch(e){} }
+    to=B+'?hw='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({mode:'play',play:o}))))); }catch(e){} }
   location.replace(to);
 })();
 </script>
-</head><body><p><a href="../clock/?play=1">前往動手撥撥看</a></p></body></html>
+</head><body><p><a href="https://amazelife12.github.io/oclock/?play=1">前往動手撥撥看</a></p></body></html>
