@@ -3,6 +3,7 @@
 <title>九九乘法大PK</title>
 <script>if(/[?&]hw=/.test(location.search)||!/[?&]menu=1/.test(location.search))document.documentElement.classList.add("hw")</script>
 <meta name="claude:search" content="九九乘法分組對戰遊戲，老師可設定 2 到 6 組，畫面依組數分成區塊，各組選手用計算機排列的數字鍵盤同時作答。老師可自訂並儲存比賽方式：分組賽、固定題數或限時，每題秒數、答錯處理、題目範圍、答對答錯與名次計分，成績可單場計算或累積多輪後結算。答錯會有紅色打叉快閃，每組題目各自隨機，答對或時間到自動跳下一題，並累計各組總成績與排行榜。適合教室大螢幕或觸控白板的數學競賽。">
+<script src="../tracker.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Sans+TC:wght@500;900&display=swap" rel="stylesheet">
 <style>
@@ -592,7 +593,7 @@ function endGame(){
     drawTour();game=null;openM('#mRes');snd('win');return;
   }
   if(cfg.type==='practice'){
-    const a=phRecord(sides[0]);game=null;
+    const a=phRecord(sides[0]);{const r=a[a.length-1];window.Tracker&&Tracker.report({game:'九九乘法',setting:r.set,right:r.c,total:r.tried,pts:r.pts,seconds:Math.round((performance.now()-game.t0)/1000)})}game=null;
     $('#tRes').textContent='練習完成！';$('#bUndo').hidden=true;$('#bSettle').hidden=true;
     $('#resSeries').innerHTML=`<h3>歷次成績比較</h3>${phTable(a)}${a.length?'<div class="row"><button type="button" class="btn lt" id="pClear">清除練習紀錄</button></div>':''}`;
     openM('#mRes');snd('win');return;
