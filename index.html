@@ -360,7 +360,7 @@ function startGame(){
     if(game.tour&&tour){if(!tour.deck||tour.deck.length!==size||tour.deckKey!==deckKey())tour.deck=makeDeck(size),tour.deckKey=deckKey();deck=tour.deck}
     else deck=makeDeck(size);
   }
-  sides.forEach(s=>{Object.assign(s,{name:nm(s.i),qs:deck?fromDeck(len,deck):makeQs(len),idx:0,pts:0,c:0,w:0,miss:0,inp:'',st:'wait',done:false,fin:null,leg:1,ld:0});s.el.classList.remove('relay');s.pg.textContent=ruleText();s.bar.style.visibility=(effSec()||RT())?'':'hidden'});
+  sides.forEach(s=>{Object.assign(s,{name:nm(s.i),qs:deck?fromDeck(len,deck):makeQs(len),idx:0,pts:0,c:0,w:0,miss:0,ms:[],ml:-1,inp:'',st:'wait',done:false,fin:null,leg:1,ld:0});s.el.classList.remove('relay');s.pg.textContent=ruleText();s.bar.style.visibility=(effSec()||RT())?'':'hidden'});
   const ck=$('#clock');ck.hidden=false;ck.className='clock';ck.textContent=game.mode==='time'?fmt(cfg.dur*60000):'0:00';
   $('#bPause').hidden=false;$('#bStop').hidden=false;$('#bSet').disabled=true;$('#bGo').disabled=true;$('#bScore').hidden=true;
   const cd=$('#cd');cd.className='cd open';let n=cfg.cdSec;
@@ -393,6 +393,7 @@ function press(s,v){
     setTimeout(()=>after(s,true),450);
   }else{
     s.w++;s.pts=Math.max(0,s.pts-SC().bad);s.sc.textContent=s.pts;
+    if(s.ml!==s.idx){s.ml=s.idx;s.ms.push(q[0]+'×'+q[1])}
     flashX(s);snd('bad');
     s.tr++;
     const lim=effTries();
@@ -404,6 +405,7 @@ function press(s,v){
 
 function timeout(s){
   const q=s.qs[s.idx];s.st='frozen';s.miss++;
+  if(s.ml!==s.idx){s.ml=s.idx;s.ms.push(q[0]+'×'+q[1])}
   s.ans.className='ans late';s.ans.textContent=`時間到！答案 ${q[0]*q[1]}`;s.bi.style.width='0%';s.tm.textContent='0 秒';snd('late');
   setTimeout(()=>after(s,false),1300);
 }
@@ -593,7 +595,7 @@ function endGame(){
     drawTour();game=null;openM('#mRes');snd('win');return;
   }
   if(cfg.type==='practice'){
-    const a=phRecord(sides[0]);{const r=a[a.length-1];window.Tracker&&Tracker.report({game:'九九乘法',setting:r.set,right:r.c,total:r.tried,pts:r.pts,seconds:Math.round((performance.now()-game.t0)/1000)})}game=null;
+    const a=phRecord(sides[0]);{const r=a[a.length-1];window.Tracker&&Tracker.report({game:'九九乘法',setting:r.set,right:r.c,total:r.tried,pts:r.pts,seconds:Math.round((performance.now()-game.t0)/1000),misses:sides[0].ms})}game=null;
     $('#tRes').textContent='練習完成！';$('#bUndo').hidden=true;$('#bSettle').hidden=true;
     $('#resSeries').innerHTML=`<h3>歷次成績比較</h3>${phTable(a)}${a.length?'<div class="row"><button type="button" class="btn lt" id="pClear">清除練習紀錄</button></div>':''}`;
     openM('#mRes');snd('win');return;
